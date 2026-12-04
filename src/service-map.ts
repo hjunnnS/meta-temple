@@ -1,3 +1,4 @@
+import {personalGates,gateArrival} from './personal-gates';
 import {rearPrayerHalls,prayerHallPoint,prayerAisleX} from './prayer-halls';
 import {readableMapLabels} from './map-labels';
 import {locale,t} from './locales';
@@ -8,7 +9,7 @@ import {prayerPlaceInfo} from './prayer-place-info';
 export interface ServicePlace {id:string;label:string;description:string;x:number;z:number;arrival:readonly[number,number];view:string}
 const site=(id:string)=>templePlaces.find(p=>p.id===id)!;
 export const servicePlaces:ServicePlace[]=[
- {id:'community',label:'함께 만드는 작은 전각',description:'공동 모금 · 시험 체험',x:83,z:95,arrival:[83,89],view:'walk'},
+ {id:'community',label:'칠층석탑 건립',description:'석탑 건립 · 공동 모금 체험',x:83,z:95,arrival:[83,89],view:'walk'},
  ...(['daeung','gwaneum','jijang','indeung','office','bell','cheonwang','ilju'] as const).map(id=>{const p=site(id);const views={daeung:'entrance',gwaneum:'gwaneumDoor',jijang:'jijangPlaza',indeung:'votiveShelves',office:'officeReception',bell:'bellRing',cheonwang:'gatePassage',ilju:'gateArrival'};const descriptions={daeung:'참배와 기도',gwaneum:'소원 기도',jijang:'추모 기도',indeung:'인등',office:'등·소원 접수처',bell:'종치기',cheonwang:'다음 일정',ilju:'사찰 둘러보기'};return {id,label:p.name,description:descriptions[id],x:p.x,z:p.z,arrival:(id==='daeung'?[practiceSeat.x,practiceSeat.z]:id==='jijang'?[p.x,p.z-1.125]:id==='office'?[p.x,p.z+6.1]:[p.x,p.z]) as [number,number],view:views[id]};}),
  {id:'lantern',label:'연등광장',description:'연등 배치도',x:0,z:-24,arrival:[0,-24],view:'lanternReception'},
  {id:'wish',label:'소원패 정원',description:'소원패',x:wishGarden.x,z:wishGarden.z,arrival:[wishGarden.x-6,wishGarden.z],view:'wishGarden'},
@@ -21,6 +22,7 @@ export const servicePlaces:ServicePlace[]=[
  {id:'monk',label:'뒤뜰 · 낙엽 쓸고 있는 스님',description:'나무관세음보살~',x:sweepingMonkSite.x,z:sweepingMonkSite.z,arrival:[sweepingMonkSite.x+2,sweepingMonkSite.z],view:'sweepingMonk'},
  {id:'private',label:'시간과 공간의 방',description:'나만 입장하는 조용한 공간',x:personalGate.x,z:personalGate.z,arrival:[personalGate.x-2.5,personalGate.z],view:'personalGateWalk'},
  ...rearPrayerHalls.map(p=>({id:p.id,label:p.name,description:p.deity,x:p.x,z:p.z,arrival:prayerHallPoint(p,prayerAisleX,-1.1),view:p.id+'Interior'})),
+ ...personalGates.filter(g=>g.auxiliary).map(g=>({id:'private-'+g.id,label:'시간과 공간의 방',description:g.location,x:g.x,z:g.z,arrival:gateArrival(g),view:'walk'})),
 ];
 export function serviceMap(parent:HTMLElement,position:()=>readonly number[]|null,navigate:(place:ServicePlace)=>void,guidePlace?:string){
  const hint=document.createElement('p');hint.className='map-intro';hint.textContent=t('장소를 선택하세요');
@@ -47,8 +49,8 @@ export function serviceMap(parent:HTMLElement,position:()=>readonly number[]|nul
  const leaderLayer=svg('g',{'pointer-events':'none','aria-hidden':'true'});
  const mapLabels:Parameters<typeof readableMapLabels>[1]=[];
  function leader(x:number,y:number){const line=svg('line',{stroke:'#7e9178','stroke-width':'1','vector-effect':'non-scaling-stroke'}),anchor=svg('circle',{cx:String(x),cy:String(y),r:'1.1',fill:'#718468'});leaderLayer.append(line,anchor);return{leader:line,anchor};}
- const placeLabel=(place:ServicePlace)=>t(place.label)+(prayerPlaceInfo[place.id]?' · '+t(prayerPlaceInfo[place.id].topic):'');
- function choose(place:ServicePlace){selected=place;mapSelection.textContent=t('선택한 장소')+' · '+String(servicePlaces.indexOf(place)+1).padStart(2,'0')+' · '+placeLabel(place);for(const[id,group]of groups){const on=groupFor(place)===id;group.panel.hidden=!on;group.tab.setAttribute('aria-pressed',String(on));}requestAnimationFrame(()=>{if(!list.isConnected)return;const button=buttons.get(place.id);if(button){const b=button.getBoundingClientRect(),r=list.getBoundingClientRect();if(b.top<r.top)list.scrollTop+=b.top-r.top;else if(b.bottom>r.bottom)list.scrollTop+=b.bottom-r.bottom;}updateScrollHint();});for(const[id,node]of nodes)node.setAttribute('fill',id===place.id?'#355b42':'#bdc7aa');for(const[id,label]of labels)label.setAttribute('fill',id===place.id?'#fff8e2':'#314b34');for(const controls of [markers,buttons])for(const[id,control]of controls)control.setAttribute('aria-pressed',String(id===place.id));const info=prayerPlaceInfo[place.id];title.textContent=t(place.label)+(info?' · '+t(info.deity):'');topic.hidden=!info;topic.textContent=info?t('대표적인 기도 주제')+' · '+t(info.topic):'';description.textContent=t(info?.description??place.description);}
+ const placeLabel=(place:ServicePlace)=>t(place.label)+(place.id.startsWith('private-')?' · '+t(place.description):'')+(prayerPlaceInfo[place.id]?' · '+t(prayerPlaceInfo[place.id].topic):'');
+ function choose(place:ServicePlace){selected=place;mapSelection.textContent=t('선택한 장소')+' · '+String(servicePlaces.indexOf(place)+1).padStart(2,'0')+' · '+placeLabel(place);for(const[id,group]of groups){const on=groupFor(place)===id;group.panel.hidden=!on;group.tab.setAttribute('aria-pressed',String(on));}requestAnimationFrame(()=>{if(!list.isConnected)return;const button=buttons.get(place.id);if(button){const b=button.getBoundingClientRect(),r=list.getBoundingClientRect();if(b.top<r.top)list.scrollTop+=b.top-r.top;else if(b.bottom>r.bottom)list.scrollTop+=b.bottom-r.bottom;}updateScrollHint();});for(const[id,node]of nodes)node.setAttribute('fill',id===place.id?'#355b42':'#bdc7aa');for(const[id,label]of labels)label.setAttribute('fill',id===place.id?'#fff8e2':'#314b34');for(const controls of [markers,buttons])for(const[id,control]of controls)control.setAttribute('aria-pressed',String(id===place.id));const info=prayerPlaceInfo[place.id];title.textContent=t(place.label)+(place.id.startsWith('private-')?' · '+t(place.description):'')+(info?' · '+t(info.deity):'');topic.hidden=!info;topic.textContent=info?t('대표적인 기도 주제')+' · '+t(info.topic):'';description.textContent=t(info?.description??place.description);}
  for(const place of servicePlaces){
   const number=String(servicePlaces.indexOf(place)+1).padStart(2,'0');
   const marker=svg('g',{role:'button',tabindex:'0','aria-label':number+' · '+placeLabel(place),'data-map-place':place.id,class:'service-map-marker'});

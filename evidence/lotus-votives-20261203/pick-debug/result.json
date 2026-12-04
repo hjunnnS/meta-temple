@@ -1,0 +1,150 @@
+[
+  {
+    "kind": "pc",
+    "realDevice": false,
+    "fixture": "Two controlled public slot records in an isolated test browser",
+    "errors": [],
+    "stats": {
+      "count": 12,
+      "ids": [
+        "sample:Z07:votive:01",
+        "sample:Z07:votive:02",
+        "sample:Z07:votive:03",
+        "sample:Z07:votive:04",
+        "sample:Z07:votive:05",
+        "sample:Z07:votive:06",
+        "sample:Z07:votive:07",
+        "sample:Z07:votive:08",
+        "sample:Z07:votive:09",
+        "sample:Z07:votive:10",
+        "sample:Z07:votive:11",
+        "sample:Z07:votive:12"
+      ],
+      "lit": 2,
+      "geometryCopies": 1,
+      "atlas": 1,
+      "extraLights": 0,
+      "plates": [
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:01",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:01"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:02",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:02"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:03",
+          "component": "nameplate",
+          "visibleName": "검수 가족",
+          "visibleText": "건강과 평안",
+          "applicationId": "sample:Z07:votive:03"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:04",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "",
+          "applicationId": "sample:Z07:votive:04"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:05",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:05"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:06",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:06"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:07",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:07"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:08",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:08"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:09",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:09"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:10",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:10"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:11",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:11"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:12",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:12"
+        }
+      ]
+    },
+    "pickDebug": {
+      "hit": {
+        "x": 719.9998784091393,
+        "y": 505.40679718227994
+      },
+      "pick": "architecture-aged-redwood",
+      "metadata": {
+        "blocksOfferingPick": true,
+        "mobileSpatialBatch": false
+      },
+      "camera": [
+        -25.793202939400537,
+        1.9754055468779124,
+        -28.240406175701445
+      ],
+      "target": [
+        -28.280500411987305,
+        1.7366249895095824,
+        -28.31999969482422
+      ],
+      "open": []
+    },
+    "failure": "TimeoutError: locator.waitFor: Timeout 25000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#offering-tag') to be visible\u001b[22m\n\u001b[2m    54 × locator resolved to hidden <aside hidden=\"\" role=\"region\" id=\"offering-tag\" aria-label=\"공개 봉헌\">…</aside>\u001b[22m\n"
+  }
+]

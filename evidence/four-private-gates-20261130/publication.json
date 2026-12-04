@@ -1,0 +1,22 @@
+{
+  "version": 65,
+  "version_id": "appgprj_6af41a312ffc81919a17690097a9a9a3~appgver_e774d97cfe4c8191921febb1df0bff3e",
+  "source": {
+    "commit_sha": "4dd285780c851412e253291d8e97cd238c574f81"
+  },
+  "deployment_id": "appgdep_6b0ccedaf934819193f7a25110ce5d45",
+  "status": "succeeded",
+  "url": "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site",
+  "archive": {
+    "archive_format": "tar",
+    "sediment_file_id": "file_00000000df448206ad0b60f00594666a",
+    "content_hash": "sha256:3893707afd13752df0a81f80273a1bd85a5c2762737b65d30ca443e493e489da",
+    "size_bytes": 16066560,
+    "file_count": 182
+  },
+  "entrances": 4,
+  "sharedPrivateSpace": true,
+  "returnToEntry": true,
+  "runtimeStaticFilesVerified": 181,
+  "realDeviceThermalMeasurement": false
+}

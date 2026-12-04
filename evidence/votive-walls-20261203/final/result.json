@@ -1,0 +1,492 @@
+[
+  {
+    "kind": "mobile",
+    "realDevice": false,
+    "fixture": "Two controlled public slot records in an isolated test browser",
+    "errors": [
+      "Wrong protocol for WebSocket '[object Object]'"
+    ],
+    "wallStats": {
+      "walls": [
+        {
+          "id": "indeung-back",
+          "hall": "indeung",
+          "surface": "back",
+          "columns": 56,
+          "rows": 10,
+          "commonCount": 548
+        },
+        {
+          "id": "daeung-back-left",
+          "hall": "daeung",
+          "surface": "back",
+          "columns": 12,
+          "rows": 9,
+          "commonCount": 108
+        },
+        {
+          "id": "daeung-back-right",
+          "hall": "daeung",
+          "surface": "back",
+          "columns": 12,
+          "rows": 9,
+          "commonCount": 108
+        },
+        {
+          "id": "daeung-left",
+          "hall": "daeung",
+          "surface": "left",
+          "columns": 36,
+          "rows": 9,
+          "commonCount": 324
+        },
+        {
+          "id": "daeung-right",
+          "hall": "daeung",
+          "surface": "right",
+          "columns": 36,
+          "rows": 9,
+          "commonCount": 324
+        }
+      ],
+      "batches": 25,
+      "renderedVertexWork": 232980,
+      "geometryCount": 25,
+      "anchors": [
+        {
+          "panel": "indeung-back",
+          "first": [
+            -29.497499465942383,
+            1.2216249704360962,
+            -33.45089340209961
+          ]
+        },
+        {
+          "panel": "daeung-back-left",
+          "first": [
+            -12.464583396911621,
+            2.1500000953674316,
+            46.279998779296875
+          ]
+        },
+        {
+          "panel": "daeung-back-right",
+          "first": [
+            7.835416793823242,
+            2.1500000953674316,
+            46.279998779296875
+          ]
+        },
+        {
+          "panel": "daeung-left",
+          "first": [
+            -13.0600004196167,
+            2.1500000953674316,
+            31.200000762939453
+          ]
+        },
+        {
+          "panel": "daeung-right",
+          "first": [
+            13.0600004196167,
+            2.1500000953674316,
+            45.20000076293945
+          ]
+        }
+      ],
+      "extraLights": 0
+    },
+    "stats": {
+      "count": 12,
+      "ids": [
+        "sample:Z07:votive:01",
+        "sample:Z07:votive:02",
+        "sample:Z07:votive:03",
+        "sample:Z07:votive:04",
+        "sample:Z07:votive:05",
+        "sample:Z07:votive:06",
+        "sample:Z07:votive:07",
+        "sample:Z07:votive:08",
+        "sample:Z07:votive:09",
+        "sample:Z07:votive:10",
+        "sample:Z07:votive:11",
+        "sample:Z07:votive:12"
+      ],
+      "lit": 2,
+      "geometryCopies": 1,
+      "atlas": 1,
+      "glazeMaps": 1,
+      "haloMaps": 1,
+      "extraLights": 0,
+      "plates": [
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:01",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:01"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:02",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:02"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:03",
+          "component": "nameplate",
+          "visibleName": "검수 가족",
+          "visibleText": "건강과 평안",
+          "applicationId": "sample:Z07:votive:03"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:04",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "",
+          "applicationId": "sample:Z07:votive:04"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:05",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:05"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:06",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:06"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:07",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:07"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:08",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:08"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:09",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:09"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:10",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:10"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:11",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:11"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:12",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:12"
+        }
+      ]
+    },
+    "pickDebug": {
+      "hit": {
+        "x": 196.49772400380502,
+        "y": 516.0651419043958
+      },
+      "pick": "sample:Z07:votive:03-lotus-nameplate",
+      "metadata": {
+        "lotusVotive": true,
+        "slotId": "sample:Z07:votive:03",
+        "component": "nameplate",
+        "visibleName": "검수 가족",
+        "visibleText": "건강과 평안",
+        "applicationId": "sample:Z07:votive:03"
+      },
+      "camera": [
+        -28.73749885559082,
+        1.3516249895095824,
+        -28.07410774230957
+      ],
+      "target": [
+        -29.38749885559082,
+        1.2616249895095826,
+        -28.09910774230957
+      ],
+      "open": []
+    },
+    "failure": "TimeoutError: locator.waitFor: Timeout 25000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#offering-tag') to be visible\u001b[22m\n\u001b[2m    54 × locator resolved to hidden <aside hidden=\"\" role=\"region\" id=\"offering-tag\" aria-label=\"공개 봉헌\">…</aside>\u001b[22m\n"
+  },
+  {
+    "kind": "pc",
+    "realDevice": false,
+    "fixture": "Two controlled public slot records in an isolated test browser",
+    "errors": [],
+    "wallStats": {
+      "walls": [
+        {
+          "id": "indeung-back",
+          "hall": "indeung",
+          "surface": "back",
+          "columns": 56,
+          "rows": 10,
+          "commonCount": 548
+        },
+        {
+          "id": "daeung-back-left",
+          "hall": "daeung",
+          "surface": "back",
+          "columns": 12,
+          "rows": 9,
+          "commonCount": 108
+        },
+        {
+          "id": "daeung-back-right",
+          "hall": "daeung",
+          "surface": "back",
+          "columns": 12,
+          "rows": 9,
+          "commonCount": 108
+        },
+        {
+          "id": "daeung-left",
+          "hall": "daeung",
+          "surface": "left",
+          "columns": 36,
+          "rows": 9,
+          "commonCount": 324
+        },
+        {
+          "id": "daeung-right",
+          "hall": "daeung",
+          "surface": "right",
+          "columns": 36,
+          "rows": 9,
+          "commonCount": 324
+        }
+      ],
+      "batches": 25,
+      "renderedVertexWork": 232980,
+      "geometryCount": 25,
+      "anchors": [
+        {
+          "panel": "indeung-back",
+          "first": [
+            -29.497499465942383,
+            1.2216249704360962,
+            -33.45089340209961
+          ]
+        },
+        {
+          "panel": "daeung-back-left",
+          "first": [
+            -12.464583396911621,
+            2.1500000953674316,
+            46.279998779296875
+          ]
+        },
+        {
+          "panel": "daeung-back-right",
+          "first": [
+            7.835416793823242,
+            2.1500000953674316,
+            46.279998779296875
+          ]
+        },
+        {
+          "panel": "daeung-left",
+          "first": [
+            -13.0600004196167,
+            2.1500000953674316,
+            31.200000762939453
+          ]
+        },
+        {
+          "panel": "daeung-right",
+          "first": [
+            13.0600004196167,
+            2.1500000953674316,
+            45.20000076293945
+          ]
+        }
+      ],
+      "extraLights": 0
+    },
+    "stats": {
+      "count": 12,
+      "ids": [
+        "sample:Z07:votive:01",
+        "sample:Z07:votive:02",
+        "sample:Z07:votive:03",
+        "sample:Z07:votive:04",
+        "sample:Z07:votive:05",
+        "sample:Z07:votive:06",
+        "sample:Z07:votive:07",
+        "sample:Z07:votive:08",
+        "sample:Z07:votive:09",
+        "sample:Z07:votive:10",
+        "sample:Z07:votive:11",
+        "sample:Z07:votive:12"
+      ],
+      "lit": 2,
+      "geometryCopies": 1,
+      "atlas": 1,
+      "glazeMaps": 1,
+      "haloMaps": 1,
+      "extraLights": 0,
+      "plates": [
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:01",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:01"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:02",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:02"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:03",
+          "component": "nameplate",
+          "visibleName": "검수 가족",
+          "visibleText": "건강과 평안",
+          "applicationId": "sample:Z07:votive:03"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:04",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "",
+          "applicationId": "sample:Z07:votive:04"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:05",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:05"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:06",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:06"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:07",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:07"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:08",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:08"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:09",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:09"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:10",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:10"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:11",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:11"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:12",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:12"
+        }
+      ]
+    },
+    "pickDebug": {
+      "hit": {
+        "x": 720.0023855569241,
+        "y": 545.1404514833087
+      },
+      "pick": "sample:Z07:votive:03-lotus-nameplate",
+      "metadata": {
+        "lotusVotive": true,
+        "slotId": "sample:Z07:votive:03",
+        "component": "nameplate",
+        "visibleName": "검수 가족",
+        "visibleText": "건강과 평안",
+        "applicationId": "sample:Z07:votive:03"
+      },
+      "camera": [
+        -28.73749885559082,
+        1.3516249895095824,
+        -28.07410774230957
+      ],
+      "target": [
+        -29.38749885559082,
+        1.2616249895095826,
+        -28.09910774230957
+      ],
+      "open": []
+    },
+    "failure": "TimeoutError: locator.waitFor: Timeout 25000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#offering-tag') to be visible\u001b[22m\n\u001b[2m    54 × locator resolved to hidden <aside hidden=\"\" role=\"region\" id=\"offering-tag\" aria-label=\"공개 봉헌\">…</aside>\u001b[22m\n"
+  }
+]

@@ -1,0 +1,454 @@
+[
+  {
+    "kind": "pc",
+    "url": "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/",
+    "assets": [
+      "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/assets/main-InKCYDdd.js",
+      "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/assets/main-B6m0Wnre.js"
+    ],
+    "models": [
+      {
+        "id": "sample:Z07:votive:01",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:02",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:03",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:04",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:05",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:06",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:07",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:08",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:09",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:10",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:11",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:12",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "mobile",
+    "url": "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/",
+    "assets": [
+      "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/assets/main-InKCYDdd.js",
+      "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/assets/main-B6m0Wnre.js"
+    ],
+    "models": [
+      {
+        "id": "sample:Z07:votive:01",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:02",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:03",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:04",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:05",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:06",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:07",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:08",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:09",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:10",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:11",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "sample:Z07:votive:12",
+        "scale": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "worldExtent": [
+          0.35282114893198013,
+          0.3839999916963279,
+          0.3734999969601631
+        ],
+        "parentScale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ]
+  }
+]

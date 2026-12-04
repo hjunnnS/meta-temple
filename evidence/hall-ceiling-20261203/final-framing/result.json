@@ -1,0 +1,94 @@
+[
+  {
+    "kind": "pc",
+    "realDevice": false,
+    "errors": [],
+    "stats": {
+      "paperTextures": 1,
+      "layout": {
+        "count": 184,
+        "batches": 10,
+        "centralHalfWidth": 1.8,
+        "bodyY": 5.24,
+        "lowestY": 4.550000000000001,
+        "backZ": 41.55
+      },
+      "batches": 10,
+      "geometryCount": 10,
+      "submittedVertices": 177560,
+      "coreCounts": [
+        88,
+        76,
+        20
+      ],
+      "lights": 0,
+      "glowLayers": 0,
+      "personalVotives": 12,
+      "walls": 5
+    },
+    "shrineOcclusions": [
+      {
+        "x": -3.8,
+        "blockedBy": null
+      },
+      {
+        "x": 0,
+        "blockedBy": null
+      },
+      {
+        "x": 3.8,
+        "blockedBy": null
+      }
+    ],
+    "walkReturn": true,
+    "sdkDiagnostics": [],
+    "passed": true
+  },
+  {
+    "kind": "mobile",
+    "realDevice": false,
+    "errors": [],
+    "stats": {
+      "paperTextures": 1,
+      "layout": {
+        "count": 184,
+        "batches": 10,
+        "centralHalfWidth": 1.8,
+        "bodyY": 5.24,
+        "lowestY": 4.550000000000001,
+        "backZ": 41.55
+      },
+      "batches": 10,
+      "geometryCount": 10,
+      "submittedVertices": 177560,
+      "coreCounts": [
+        88,
+        76,
+        20
+      ],
+      "lights": 0,
+      "glowLayers": 0,
+      "personalVotives": 12,
+      "walls": 5
+    },
+    "shrineOcclusions": [
+      {
+        "x": -3.8,
+        "blockedBy": null
+      },
+      {
+        "x": 0,
+        "blockedBy": null
+      },
+      {
+        "x": 3.8,
+        "blockedBy": null
+      }
+    ],
+    "walkReturn": true,
+    "sdkDiagnostics": [
+      "Wrong protocol for WebSocket '[object Object]'"
+    ],
+    "passed": true
+  }
+]

@@ -1,0 +1,105 @@
+
+> meta-temple@0.1.0 test
+> node --experimental-strip-types --test tests/*.test.ts
+
+✔ nineteen visitors alternate destinations and activities without moving the reserved meditation visitor (0.985417ms)
+✔ meditating visitors rise before leaving and a prayer cycle reaches the full bow (0.271458ms)
+✔ twenty virtual places are dispersed without taking the user or monk seat (0.592583ms)
+✔ real channel population replaces fillers but never alters real admission (0.087333ms)
+✔ walking loops stay continuous and slow within their assigned short route (5.691666ms)
+✔ relocated viewers leave the tea connection, coin bank and wish rack approach clear (2.80375ms)
+✔ every actor has a place-appropriate activity and worship reaches a full bow (1.964708ms)
+✔ narration takes priority; ending one owner preserves other active sounds (0.420083ms)
+✔ far clustering removes tiny duplicate detail but keeps valid triangles and vertex attributes (0.583875ms)
+✔ opposing hard surfaces keep separate vertices (0.100167ms)
+✔ scaled normals cannot alias vertices in different spatial cells (0.088958ms)
+✔ four daily monks use separate dry sites and keep the coin bank, paths, trees and paid lamps clear (37.57275ms)
+✔ daily routes alternate work and walking with smooth bounded steps, while reader stays seated (2.700875ms)
+✔ greeting raises palms once, holds and returns to the paused activity (0.175417ms)
+✔ sparse forest lights keep walking routes, trunks and wall clearance without rows of dense lamps (1.237917ms)
+✔ five proposed courses reuse distinct existing halls and all five approved prototype routes are enabled (1.389334ms)
+✔ free course requires real arrival and prayer result, and optional stages can be skipped (0.35975ms)
+✔ old stage results and course changes do not complete a new step (0.066875ms)
+✔ all fourteen languages have complete guide keys, placeholders and every course stage (7.599917ms)
+BJS - [17:56:46]: Babylon.js v9.34.0 - Null engine
+✔ paired stone haetae have horns and paws and keep a wide clear gate approach (41.93125ms)
+✔ lower drape keeps gate start, gradually lowers plaza .85–1m, and keeps other offering anchors (5.811417ms)
+BJS - [17:56:46]: Babylon.js v9.34.0 - Null engine
+BJS - [17:56:46]: Babylon.js v9.34.0 - Null engine
+BJS - [17:56:46]: Babylon.js v9.34.0 - Null engine
+✔ lazy copied roof geometry builds only on demand, survives merge disposal and retains exact transformed fine vertices (25.540583ms)
+✔ ordinary static batches are not copied or rebuilt by the lazy path (0.937583ms)
+✔ mixed lazy batches preserve a shared ordinary prototype after sources are disposed (3.29675ms)
+✔ all five item kinds offer 7/21/49 days, install exact durations, expire and preserve old 30-day holds (55.070459ms)
+✔ M6 authored practice, arrangement and seat status messages exist in every supported language (15.074084ms)
+✔ relocation preserves every lantern coordinate and all five item identities and quantities (4.969458ms)
+✔ approved destinations and garden routes stay reachable without crossing walls or water (2.853375ms)
+BJS - [17:56:46]: Babylon.js v9.34.0 - Null engine
+✔ merging one spatial batch cannot enlarge another hall clone index array (17.908791ms)
+✔ idle rendering stays animated and interaction restores the chosen frame cap (0.510375ms)
+✔ sustained slow frames step down gradually and good frames recover with hysteresis (0.307334ms)
+✔ practice avoids idle throttling and resume does not treat time away as slow frames (0.09ms)
+✔ quiet meditation has a separate cap and active bowing immediately restores it (0.050042ms)
+✔ desktop high and low preserve the approved render settings (1.018042ms)
+✔ portrait mobile actually reduces render size and preserves glow (0.116666ms)
+✔ mobile orientation respects the same pixel budget (0.063292ms)
+✔ startup quality uses the separate mobile setting even before the first render (0.146292ms)
+BJS - [17:56:46]: Babylon.js v9.34.0 - Null engine
+✔ distant visitor baking cannot alter near geometry and shared proxy material is reused (12.713125ms)
+✔ supported bow poses remain ordered with a held ground contact and a complete return (2.983833ms)
+✔ practice clock is readable over minute/hour boundaries and turns take the short arc (0.115917ms)
+✔ four distributed entrances preserve the tree gate and usable return approaches (0.909166ms)
+✔ removing the bridge restores the full U-shaped throwing bank and blocks the former water crossing (1.39825ms)
+✔ stationary visitors send a heartbeat without resending 20 identical poses (0.5055ms)
+✔ movement, face, robe and practice changes retain immediate delivery and moving cadence (0.113333ms)
+✔ visible preview keeps animating without focus and pauses only when hidden or absent (0.627459ms)
+✔ an offscreen canvas pauses and resumes without requiring keyboard focus (0.215208ms)
+✔ UI occlusion pauses a ready renderer and closing it resumes without navigation (0.165875ms)
+✔ new planting remains outside the open central courtyard and safe for seats, coin throwing and routes (2.453584ms)
+✔ guide and tea monk stay on dry ground without occupying any visitor seat or table (0.489167ms)
+✔ slow walking loop is continuous, remains at the path edge, and pauses for turning (6.563709ms)
+✔ tea lift has a rest, a sip and a smooth return without abrupt loop restart (0.631125ms)
+✔ approved four rear halls have distinct deities, correct door direction and clear wall margins (1.085167ms)
+✔ the new loop and each hall approach are continuous dry routes with wall and pedestal clearance (7.427083ms)
+✔ northward point navigation and pose validation accept the new grounds but reject invalid positions (0.497625ms)
+✔ all five existing offering types retain their complete approved slot geometry (4.199083ms)
+✔ six scenery choices retain the saved mountain identifier and offer an independent snow view (0.460417ms)
+✔ repeat city selections preserve deterministic varied real building positions without colliding with the private room (11.071333ms)
+✔ riverside buildings stay wholly on the two banks, leaving the river clear for its bridges (0.833083ms)
+✔ mountain terrain remains finite around the veranda and has several distant ridges (4.922959ms)
+✔ city buildings cover the side and rear views around the private building (1.094709ms)
+✔ river surface excludes the home foundation and both bank roads (1.139625ms)
+BJS - [12:00:00]: Babylon.js v9.34.0 - Null engine
+✔ autumn canopy uses opaque folded leaves and far LOD reduces leaf geometry (28.106584ms)
+BJS - [17:56:46]: Babylon.js v9.34.0 - Null engine
+BJS - [17:56:46]: Babylon.js v9.34.0 - Null engine
+✔ separate indoor/outdoor labels keep the original lettered face and remove every projecting backing triangle (5.560167ms)
+✔ ordinary two-sided gate signs keep their complete geometry (0.565208ms)
+BJS - [17:56:46]: Babylon.js v9.34.0 - Null engine
+✔ low-to-high restoration draws all detailed triangles, then returns to the complete coarse range (8.198292ms)
+✔ shared gesture gate rejects drags, multi-touch, cancelled gestures and modal interaction (0.477334ms)
+✔ trial gates personal actions, keeps original slot geometry, installs all five kinds once and persists locally (38.009875ms)
+✔ private display persists, rejects stale edits and incompatible placements, and reset removes only this browser data (3.474208ms)
+✔ hold expires, practice counts are idempotent through completion and unsupported server actions fail explicitly (3.550292ms)
+✔ every supported trial language has authored messages and preserves count placeholders (4.1045ms)
+✔ interruption cannot use completion wording for any practice kind (0.3185ms)
+✔ all supported languages preserve destination placeholders and distinct outcome messages (3.885916ms)
+✔ stale dynamic viewport cannot push controls below the touchable screen (0.563ms)
+✔ keyboard panning and restored orientation share the same visible bounds (0.071292ms)
+✔ distant views distinguish nearby soil and valley depths without changing close camera clipping (0.544417ms)
+✔ court flagstones clear the court top while all ordinary paths retain their existing height (0.129916ms)
+✔ nearby visitors retain detail and a boundary does not toggle each frame (0.36675ms)
+✔ distant detail removes ornaments while preserving the recognizable body (0.26ms)
+✔ main hall uses three interior surfaces and clears the shrine and entrance (0.554959ms)
+✔ wall cells fit without overlap and retain twelve personal identities in reserved cells (1.03925ms)
+✔ wish waits three seconds, samples one outcome, and locks until the result ends (0.422834ms)
+✔ expanded groves keep species separate and concentrate five additional maples around the sweeper (0.669625ms)
+✔ grouped plants retain open centre, paid-item approaches and safe walking clearances (4.592542ms)
+ℹ tests 83
+ℹ suites 0
+ℹ pass 83
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 305.8165

@@ -1,0 +1,420 @@
+[
+  {
+    "kind": "pc",
+    "errors": [],
+    "scene": {
+      "url": "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/",
+      "pagoda": {
+        "phase": 0,
+        "percent": 20,
+        "tiers": 1,
+        "initialHeight": 2.56,
+        "fullHeight": 13.25,
+        "construction": true
+      },
+      "oldMeshes": [],
+      "communityMeshes": [
+        {
+          "name": "donation-pagoda-phase-0-0",
+          "pagoda": true,
+          "center": [
+            83,
+            1.0587500129640102,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-0-1",
+          "pagoda": true,
+          "center": [
+            83,
+            1.4000000381469726,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-0-2",
+          "pagoda": true,
+          "center": [
+            83,
+            1.3312500393390656,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-1-0",
+          "pagoda": true,
+          "center": [
+            83,
+            3.473749990463257,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-1-1",
+          "pagoda": true,
+          "center": [
+            83,
+            3.6950000095367432,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-1-2",
+          "pagoda": true,
+          "center": [
+            83,
+            3.8300000429153442,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-2-0",
+          "pagoda": true,
+          "center": [
+            83,
+            5.573750076293946,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-2-1",
+          "pagoda": true,
+          "center": [
+            83,
+            5.795000095367431,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-2-2",
+          "pagoda": true,
+          "center": [
+            83,
+            5.800000190734863,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-3-0",
+          "pagoda": true,
+          "center": [
+            83,
+            8.454999780654909,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-3-1",
+          "pagoda": true,
+          "center": [
+            83,
+            8.319999837875367,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-3-2",
+          "pagoda": true,
+          "center": [
+            83,
+            8.393749876022339,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-4-0",
+          "pagoda": true,
+          "center": [
+            83,
+            11.739999695196747,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-4-1",
+          "pagoda": true,
+          "center": [
+            83,
+            10.999999771118164,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-4-2",
+          "pagoda": true,
+          "center": [
+            83,
+            11.679999599456787,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-construction-0",
+          "pagoda": true,
+          "center": [
+            83,
+            6.25,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-construction-1",
+          "pagoda": true,
+          "center": [
+            82.72,
+            0.28250000350177285,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-construction-2",
+          "pagoda": true,
+          "center": [
+            83,
+            6.310000002384186,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-construction-3",
+          "pagoda": true,
+          "center": [
+            83,
+            0.47999998927116394,
+            95
+          ]
+        },
+        {
+          "name": "community-project-board",
+          "pagoda": false,
+          "center": [
+            77.19999694824219,
+            1.2999999523162842,
+            90.80000305175781
+          ]
+        }
+      ],
+      "assetURLs": [
+        "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/assets/main-_jUTgJH4.js",
+        "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/assets/main-kmRz1GIc.js"
+      ]
+    },
+    "mapLabel": "01 · 칠층석탑 건립",
+    "mapCount": 1,
+    "heading": "함께 세우는 칠층석탑",
+    "progress": "건립 진행 20% · 기단과 첫 층 완성",
+    "sdkDiagnostics": [],
+    "passed": true
+  },
+  {
+    "kind": "mobile",
+    "errors": [],
+    "scene": {
+      "url": "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/",
+      "pagoda": {
+        "phase": 0,
+        "percent": 20,
+        "tiers": 1,
+        "initialHeight": 2.56,
+        "fullHeight": 13.25,
+        "construction": true
+      },
+      "oldMeshes": [],
+      "communityMeshes": [
+        {
+          "name": "donation-pagoda-phase-0-0",
+          "pagoda": true,
+          "center": [
+            83,
+            1.0587500129640102,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-0-1",
+          "pagoda": true,
+          "center": [
+            83,
+            1.4000000381469726,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-0-2",
+          "pagoda": true,
+          "center": [
+            83,
+            1.3312500393390656,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-1-0",
+          "pagoda": true,
+          "center": [
+            83,
+            3.473749990463257,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-1-1",
+          "pagoda": true,
+          "center": [
+            83,
+            3.6950000095367432,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-1-2",
+          "pagoda": true,
+          "center": [
+            83,
+            3.8300000429153442,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-2-0",
+          "pagoda": true,
+          "center": [
+            83,
+            5.573750076293946,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-2-1",
+          "pagoda": true,
+          "center": [
+            83,
+            5.795000095367431,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-2-2",
+          "pagoda": true,
+          "center": [
+            83,
+            5.800000190734863,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-3-0",
+          "pagoda": true,
+          "center": [
+            83,
+            8.454999780654909,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-3-1",
+          "pagoda": true,
+          "center": [
+            83,
+            8.319999837875367,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-3-2",
+          "pagoda": true,
+          "center": [
+            83,
+            8.393749876022339,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-4-0",
+          "pagoda": true,
+          "center": [
+            83,
+            11.739999695196747,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-4-1",
+          "pagoda": true,
+          "center": [
+            83,
+            10.999999771118164,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-phase-4-2",
+          "pagoda": true,
+          "center": [
+            83,
+            11.679999599456787,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-construction-0",
+          "pagoda": true,
+          "center": [
+            83,
+            6.25,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-construction-1",
+          "pagoda": true,
+          "center": [
+            82.72,
+            0.28250000350177285,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-construction-2",
+          "pagoda": true,
+          "center": [
+            83,
+            6.310000002384186,
+            95
+          ]
+        },
+        {
+          "name": "donation-pagoda-construction-3",
+          "pagoda": true,
+          "center": [
+            83,
+            0.47999998927116394,
+            95
+          ]
+        },
+        {
+          "name": "community-project-board",
+          "pagoda": false,
+          "center": [
+            77.19999694824219,
+            1.2999999523162842,
+            90.80000305175781
+          ]
+        }
+      ],
+      "assetURLs": [
+        "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/assets/main-_jUTgJH4.js",
+        "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/assets/main-kmRz1GIc.js"
+      ]
+    },
+    "mapLabel": "01 · 칠층석탑 건립",
+    "mapCount": 1,
+    "heading": "함께 세우는 칠층석탑",
+    "progress": "건립 진행 20% · 기단과 첫 층 완성",
+    "sdkDiagnostics": [
+      "Wrong protocol for WebSocket '[object Object]'"
+    ],
+    "passed": true
+  }
+]
