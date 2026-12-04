@@ -1,3 +1,4 @@
+import {personalGate,personalGates,gateArrival} from './personal-gates.ts';
 import {templeFootprint, rearPrayerHalls, prayerAisleX, prayerHallPoint} from './prayer-halls.ts';
 import { courtDepth, courtSouthEdge, sideHallCenterZ, templePlaces, wallCenterX, wishGarden, meditationTrees } from './temple-layout.ts';
 
@@ -90,7 +91,7 @@ export const teaRestArea={
  west:47,east:teaPavilion.x+teaPavilion.width/2+1,
  south:teaPavilion.z-teaPavilion.depth/2-1,north:teaTerrace.z+teaTerrace.depth/2+1,
 } as const;
-export const personalGate={x:94,z:40} as const;
+export {personalGate,personalGates} from './personal-gates.ts';
 function roundedRoute(points:GroundPoint[]){
  const route:GroundPoint[]=[points[0]];
  for(let i=1;i<points.length-1;i++){
@@ -135,3 +136,10 @@ export const teaApproach=roundedRoute([[35,-34],[35,-64.25],[58.7,-64.25]]);
 export const teaGardenWalk=roundedRoute([[73.8,-64.25],[74.8,-61.5],[74.5,-51],[73,-40],[69,-34]]);
 export const gateApproach:GroundPoint[]=roundedRoute([[71,47],[77,38],[93,38],[93,personalGate.z],[personalGate.x,personalGate.z]]);
 export const interiorWoodland=meditationTrees.filter(tree=>[sanctuaryWalk,rearPrayerWalk,...prayerHallApproaches.map(a=>a.route)].every(route=>route.every((p,i)=>i===0||distanceToSegment(tree.x,tree.z,route[i-1],p)>2.0)));
+
+/** Short spurs connect auxiliary portals to existing paths without filling the court. */
+export const auxiliaryGateApproaches:GroundPoint[][]=[
+ [[72,-63],gateArrival(personalGates[1]),[74,-60]],
+ [[23,73],gateArrival(personalGates[2]),[24,78]],
+ [[-28,-16],gateArrival(personalGates[3]),[-32,-16]],
+];

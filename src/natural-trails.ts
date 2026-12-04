@@ -4,7 +4,7 @@ import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial';
 import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import {Color3} from '@babylonjs/core/Maths/math.color';
-import {sanctuaryWalk,rearPrayerWalk,prayerHallApproaches,teaApproach,teaGardenWalk,gateApproach,paving,insideGround,distanceToSegment,type GroundPoint} from './temple-terrain';
+import {sanctuaryWalk,rearPrayerWalk,prayerHallApproaches,teaApproach,teaGardenWalk,gateApproach,auxiliaryGateApproaches,paving,insideGround,distanceToSegment,type GroundPoint} from './temple-terrain';
 import {courtHalfWidth,courtSouthEdge,courtDepth} from './temple-layout';
 /** Visual only: retain every route centre and the existing flat pedestrian floor. */
 export async function naturalTrails(scene:Scene){
@@ -12,7 +12,7 @@ export async function naturalTrails(scene:Scene){
  const west=-60,south=-81,width=158,depth=200,w=1024,h=1280;
  const mask=new DynamicTexture('natural-trail-union-mask',{width:w,height:h},scene,false),c=mask.getContext() as CanvasRenderingContext2D;
  c.clearRect(0,0,w,h);c.setTransform(w/width,0,0,h/depth,-west*w/width,-south*h/depth);c.lineCap='round';c.lineJoin='round';
- const routes:{points:GroundPoint[];width:number}[]=[{points:sanctuaryWalk,width:1.8},{points:rearPrayerWalk,width:2.5},...prayerHallApproaches.map(a=>({points:a.route,width:1.8})),{points:teaApproach,width:1.5},{points:teaGardenWalk,width:1.5},{points:gateApproach,width:1.6}];
+ const routes:{points:GroundPoint[];width:number}[]=[{points:sanctuaryWalk,width:1.8},{points:rearPrayerWalk,width:2.5},...prayerHallApproaches.map(a=>({points:a.route,width:1.8})),{points:teaApproach,width:1.5},{points:teaGardenWalk,width:1.5},{points:gateApproach,width:1.6},...auxiliaryGateApproaches.map(points=>({points,width:1.4}))];
  // Paint the union once, so crossings cannot create stacked coplanar ribbons.
  c.strokeStyle='#ffffff';c.filter='blur(2.8px)';
  for(const route of routes){

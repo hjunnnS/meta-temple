@@ -1,7 +1,7 @@
 import{privateRoomMenu}from'./private-room-menu';
 import {t,translateMarkup} from './locales';
 import type {createTemple} from './scene';
-import {personalGate} from './temple-terrain';
+import {personalGate,nearestPersonalGate,crossingPersonalGate,type PersonalGate} from './personal-gates';
 import {privateRoomScene} from './private-room-scene';
 import './private-room.css';
 import {privateRoomAccess} from './private-access';
@@ -21,7 +21,9 @@ export function personalSpace(app:Awaited<ReturnType<typeof createTemple>>,canva
  document.querySelector<HTMLDialogElement>('#settings-panel')!.addEventListener('close',()=>{if(!panel.hidden)document.querySelector<HTMLButtonElement>('#private-menu-open')?.focus();});
  const compact=privateRoomMenu(panel,canvas);
  const gate=document.createElement('button');gate.id='private-gate-action';gate.hidden=true;gate.textContent=t('시간과 공간의 방 입장');document.body.append(gate);
- const access=privateRoomAccess(gate,()=>{void enter();});
+ const access=privateRoomAccess(gate,()=>{void enter(requestedGate);});
+ let requestedGate:PersonalGate=personalGate,returnGate:PersonalGate=personalGate;
+ let nearbyGateId='';
  let room:ReturnType<typeof privateRoomScene>|undefined,roomId='',pending=false,armed=true,generation=0,heartbeat=0,leaving=false;
  let login:((resume:()=>void)=>void)|undefined;
  const stage=document.querySelector<HTMLElement>('.stage')!;let previousStage='',previousLabel='';
@@ -31,24 +33,24 @@ export function personalSpace(app:Awaited<ReturnType<typeof createTemple>>,canva
   if(leaving||!room)return;leaving=true;generation++;clearInterval(heartbeat);
   const id=roomId;roomId='';room.dispose();room=undefined;compact.hide();panel.hidden=true;document.body.classList.remove('in-private-room');
   canvas.setAttribute('aria-label',previousLabel);stage.textContent=previousStage;
-  app.camera.attachControl(canvas,true);app.returnFromPrivateRoom();
+  app.camera.attachControl(canvas,true);app.returnFromPrivateRoom(returnGate);
   document.querySelector<HTMLSelectElement>('#place')!.value='walk';
   try{await request('leave',{roomId:id});}catch{/* The server lease also expires if the connection was lost. */}
   scope('public');leaving=false;gate.textContent=t(message)||t('시간과 공간의 방 입장');canvas.focus();
  }
- async function enter(){
-  if(room||pending||leaving)return;pending=true;armed=false;const attempt=++generation;gate.disabled=true;gate.textContent=t('나만의 공간을 준비하고 있어요…');
+ async function enter(entry:PersonalGate=requestedGate){
+  if(room||pending||leaving)return;requestedGate=entry;pending=true;armed=false;const attempt=++generation;gate.disabled=true;gate.textContent=t('나만의 공간을 준비하고 있어요…');
   try{
    const response=await request('enter');
    if(attempt!==generation)return;
    if(response.status===401){
     gate.textContent=t('개인 공간은 로그인 후 입장할 수 있어요.');
-    if(login)login(()=>{void enter();});return;
+    if(login)login(()=>{void enter(entry);});return;
    }
    if(response.status===403){gate.textContent=t('개인 공간 이용권');access.open();return;}
    if(!response.ok)throw Error('개인 공간에 연결하지 못했습니다. 다시 시도해 주세요.');
    const data=await response.json();if(typeof data.roomId!=='string')throw Error('개인 공간을 확인하지 못했습니다.');
-   roomId=data.roomId;scope('private');app.releaseMobileDetail();onEnter();app.setWalking(false);app.camera.detachControl();
+   returnGate=entry;panel.dataset.entry=entry.id;roomId=data.roomId;scope('private');app.releaseMobileDetail();onEnter();app.setWalking(false);app.camera.detachControl();
    previousStage=stage.textContent??'';previousLabel=canvas.getAttribute('aria-label')??'';
    room=privateRoomScene(app.engine,canvas,app.visitorPose.face,app.visitorPose.wearingRobe,()=>{void exit();},roomId);
    compact.prepare();panel.hidden=false;document.body.classList.add('in-private-room');stage.textContent=t('시간과 공간의 방 · 나만의 공간');canvas.setAttribute('aria-label',t('시간과 공간의 방')+' · '+t('WASD · 방향키로 걷기'));
@@ -60,18 +62,18 @@ export function personalSpace(app:Awaited<ReturnType<typeof createTemple>>,canva
   }catch(error){
    gate.textContent=t(error instanceof Error?error.message:'개인 공간을 열지 못했습니다.');
    if(room)await exit(gate.textContent);
-   else if(roomId){roomId='';try{await request('leave');}catch{}scope('public');app.camera.attachControl(canvas,true);app.returnFromPrivateRoom();}
+   else if(roomId){roomId='';try{await request('leave');}catch{}scope('public');app.camera.attachControl(canvas,true);app.returnFromPrivateRoom(returnGate);}
   }finally{pending=false;gate.disabled=false;}
  }
- gate.onclick=()=>{void enter();};panel.querySelector<HTMLButtonElement>('#private-room-exit')!.onclick=()=>{void exit();};
+ gate.onclick=()=>{const p=app.settings.visitor;void enter(p?nearestPersonalGate(p[0],p[2]):requestedGate);};panel.querySelector<HTMLButtonElement>('#private-room-exit')!.onclick=()=>{void exit();};
  window.addEventListener('sasa:account',()=>{access.reset();if(room)void exit('계정이 변경되어 사찰로 돌아왔습니다.');else if(pending)generation++;});
  window.addEventListener('pagehide',()=>{if(roomId)void request('leave',{roomId},true).catch(()=>{});});
  return {setLogin(handler:(resume:()=>void)=>void){login=handler;},get active(){return !!room;},render(dt:number){room?.render(dt);},
  checkPortal(){
   if(room||leaving)return;
   const p=app.settings.visitor;if(!p){gate.hidden=true;return;}
-  const distance=Math.hypot(p[0]-personalGate.x,p[2]-personalGate.z);gate.hidden=distance>4.5;
+  const nearby=nearestPersonalGate(p[0],p[2]);if(nearbyGateId!==nearby.id){armed=true;nearbyGateId=nearby.id;}gate.dataset.entry=nearby.id;const distance=Math.hypot(p[0]-nearby.x,p[2]-nearby.z);gate.hidden=distance>4.5;
   if(distance>3){armed=true;if(!pending)gate.textContent=t('시간과 공간의 방 입장');}
-  if(armed&&!pending&&!document.querySelector('dialog[open]')&&Math.abs(p[0]-personalGate.x)<.65&&Math.abs(p[2]-personalGate.z)<1.1)void enter();
+  if(armed&&!pending&&!document.querySelector('dialog[open]')&&crossingPersonalGate(nearby,p[0],p[2]))void enter(nearby);
  }};
 }

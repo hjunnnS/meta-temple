@@ -1,3 +1,7 @@
+import {createHallCeiling} from './hall-ceiling';
+import {createVotiveWalls} from './votive-wall';
+import {personalVotiveAnchor} from './votive-wall-layout';
+import {createLotusVotive,lotusVotiveTime} from './lotus-votive';
 import{deferStaticGeometry,estimatedStaticVertices,lazyStaticBatch}from'./lazy-static-geometry';
 import{releaseFineDetail}from'./mobile-fine-detail';
 import{mergeStaticBatch}from'./merge-static-batch';
@@ -362,7 +366,7 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
  }
  for(const fitting of staticMeshes.slice(memorialStart))faceCourtyard(fitting,memorialHall);
  box('memorial-garden-court',memorialGarden.width,.10,memorialGarden.depth,memorialGarden.x,.02,memorialGarden.z,stone,false);
- const amberLamp=mat('indeung-amber','#ffc45d',.55);
+ const votiveModels=new Map<string,ReturnType<typeof createLotusVotive>>();
  const pearlLamp=mat('memorial-pearl','#ffe4bf',.48);
  const lotusPetal=mat('memorial-lotus','#deada4',.22);
  const lampBronze=mat('hall-lamp-bronze','#b79054',.25);
@@ -372,26 +376,19 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
   const votive=kind==='votive';
   const hall=votive?indeungHall:memorialHall;
   const x=votive?hall.x:memorialGarden.x,z=votive?hall.z+1.65:memorialGarden.z;
-  const floor=votive?1.4025*hall.scale:0,width=votive?4.16:6.4;
-  const base=votive?.69:.83;
+  const floor=0,width=6.4,base=.83;
   const start=staticMeshes.length;
-  box('lamp-stand-plinth',width,base-.10,.76,x,floor+(base-.10)/2,z,votive?wood:memorialStandStone);
-  box('lamp-stand-cornice',width+.10,.10,.84,x,floor+base-.05,z,votive?wood:memorialStandStone);
-  if(votive){
-   for(const level of [1,2])
-    box('indeung-shelf',width,.07,.70,x,floor+base+.75*level-.035,z,wood);
-   for(let post=0;post<=6;post++)
-    box('indeung-divider',.055,1.5,.58,x+(post-3)*.64,floor+base+.75,z,wood);
-  }
+  if(!votive){box('lamp-stand-plinth',width,base-.10,.76,x,floor+(base-.10)/2,z,memorialStandStone);box('lamp-stand-cornice',width+.10,.10,.84,x,floor+base-.05,z,memorialStandStone);}
   if(votive)for(const part of staticMeshes.slice(start))faceCourtyard(part,hall);
   for(const slot of hallLampSlots(kind)){
    const [lx,y,lz]=slot.position;
+   if(votive){const anchor=personalVotiveAnchor(Number(slot.id.split(':').at(-1))-1),lamp=createLotusVotive(scene,slot.id,anchor.position,anchor.yaw,.11,{scale:anchor.scale,labelScale:.34,labelY:-.020});const touchArea=MeshBuilder.CreateBox(slot.id+'-wall-touch',{width:.18,height:.17,depth:.22},scene);touchArea.parent=lamp.root;touchArea.position.y=.055;touchArea.visibility=0;lamp.parts.push(touchArea);votiveModels.set(slot.id,lamp);glow.addIncludedOnlyMesh(lamp.parts[2]);glow.addIncludedOnlyMesh(lamp.parts[3]);applicationSlot(slot.id,kind,Vector3.FromArray(anchor.position).add(new Vector3(0,.07,0)),lamp.parts);continue;}
    cylinder(slot.id+'-foot',votive?.33:.42,.07,new Vector3(lx,y+.035,lz),lampBronze);
    const lampStart=staticMeshes.length;
    const body=MeshBuilder.CreateSphere(slot.id,{diameter:1,segments:18},scene);
    body.position.set(lx,y+(votive?.25:.22),lz);
    body.scaling.set(votive?.29:.25,votive?.34:.30,votive?.29:.25);
-   body.material=votive?amberLamp:pearlLamp;staticMeshes.push(body);
+   body.material=pearlLamp;staticMeshes.push(body);
    if(votive){
     cylinder('indeung-cap',.33,.055,new Vector3(lx,y+.42,lz),lampBronze);
     cylinder('indeung-finial',.08,.09,new Vector3(lx,y+.49,lz),lampBronze);
@@ -1087,7 +1084,7 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
   collision.position.set(x,2.4,z);collision.isVisible=false;
   staticMeshes.push(collision);
  }
- await checkpoint(62);furnishHall(scene,staticMeshes,wood,painted);await checkpoint();
+ await checkpoint(62);furnishHall(scene,staticMeshes,wood,painted);await checkpoint();createVotiveWalls(scene,wood);await checkpoint();const hallCeiling=createHallCeiling(scene);await checkpoint();
  // Merge static geometry by material. Shadow lists are rebuilt to avoid disposed casters.
  const forestLighting=forestLamps(scene,staticMeshes);
  const restingDog=templeDog(scene);for(const mesh of restingDog.getChildMeshes())shadows.addShadowCaster(mesh);
@@ -1242,15 +1239,15 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
   }
   if(existing)return;
   // A fine open arc hugs the offering; its steady silhouette also works without bloom.
-  const width=kind==='plaque'?.20:kind==='candle'?.13:.22;
-  const height=kind==='plaque'?.29:kind==='candle'?.34:.27;
+  const width=kind==='plaque'?.20:kind==='candle'?.13:kind==='votive'?.085:.22;
+  const height=kind==='plaque'?.29:kind==='candle'?.34:kind==='votive'?.085:.27;
   const path=Array.from({length:37},(_,i)=>{
    const angle=(.60+i/36*1.80)*Math.PI;
    return new Vector3(width*Math.cos(angle),height*Math.sin(angle),0);
   });
   const rim=MeshBuilder.CreateTube('owned-rim-'+id,{path,radius:.009,tessellation:6},scene);
   rim.material=gold;rim.position.copyFrom(point);rim.billboardMode=Mesh.BILLBOARDMODE_ALL;rim.isPickable=false;
-  const star=MeshBuilder.CreatePlane('owned-pin-'+id,{size:.24},scene);
+  const star=MeshBuilder.CreatePlane('owned-pin-'+id,{size:kind==='votive'?.07:.24},scene);
   star.material=starGold;star.billboardMode=Mesh.BILLBOARDMODE_ALL;star.isPickable=false;
   star.position.copyFrom(point);star.position.y+=height;glow.addIncludedOnlyMesh(star);
   offeringMarkers.set(id,{rim,star,lift:height});
@@ -1273,7 +1270,7 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
   selectedOffering=id;
   const s=id?reviewSlots.get(id):null;
   selectionBand.setEnabled(!!s?.owned&&!!s.installationId);
-  if(s?.owned){selectionBand.position.set(...offeringDisplayPosition(s));selectionBand.position.y+=s.accepts==='lantern'?-.5:.02;}
+  if(s?.owned){const point=s.accepts==='votive'?applicationSlots.get(s.id)?.point:undefined;selectionBand.position.copyFrom(point??Vector3.FromArray([...offeringDisplayPosition(s)]));selectionBand.position.y+=s.accepts==='lantern'?-.5:.02;selectionBand.scaling.setAll(s.accepts==='votive'?.27:1);}
  }
  const claimedSlots=new Set<string>(serviceMode?fixedSlots().map(s=>s.id):import.meta.env.MODE==='review'?['sample:Z02:lantern:0023','sample:Z02:lantern:0002']:[]);
  function applyReviewSlots(slots:ReviewSlot[]){
@@ -1420,7 +1417,7 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
   nightWayfinding.setEnabled(value==='night');
   expansionMoon.setEnabled(value==='night');
   for(const light of monumentLights)light.setEnabled(value==='night');
-  amberLamp.emissiveColor=amberLamp.diffuseColor.scale(value==='night'?1.45:.55);
+  lotusVotiveTime(scene,value==='night');hallCeiling.time(value==='night');
   pearlLamp.emissiveColor=pearlLamp.diffuseColor.scale(value==='night'?1.15:.48);
   flameMaterial.alpha=value==='night'?1:value==='dusk'?.88:.7;
   for(const lamp of lampLights){
@@ -1484,9 +1481,10 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
  let inspectInside=false;
  function view(name:string){
   scene.fogDensity=name==='map'?0:.0025;
-  inspectInside=name.endsWith('Interior')||['sanctuary','seating','shrine','face','gwaneumAltar','gwaneumSeats','jijangInterior','votiveShelves'].includes(name);
+  inspectInside=name.endsWith('Interior')||['hallLanterns','sanctuary','seating','shrine','face','gwaneumAltar','gwaneumSeats','jijangInterior','votiveShelves'].includes(name);
   camera.lowerBetaLimit=name==='map'?.001:.15;
   cancelGateWalk();
+  if(name==='hallLanterns'){walking.mode(false);const portrait=canvas.clientWidth<canvas.clientHeight;camera.fov=portrait?1.15:1.08;camera.fovMode=portrait?ArcRotateCamera.FOVMODE_HORIZONTAL_FIXED:ArcRotateCamera.FOVMODE_VERTICAL_FIXED;camera.setPosition(new Vector3(0,3.15,31.0));camera.setTarget(new Vector3(portrait?-1:0,4.9,39));return;}
   if(name==='personalGateWalk'){walking.approachPersonalGate();return;}
   if(name==='bellRing'){walking.approachBell();camera.alpha=.2;camera.beta=1.35;return;}
   if(name==='teaSeated'||name==='teaGardenSeated'){walking.sitAtTea(name==='teaGardenSeated'?12:0);return;}
@@ -1771,6 +1769,7 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
    slot.parts.find(part=>part.name==='offering-flame')?.setEnabled(filled&&(!serviceMode||!!reviewSlots.get(id)?.installationId));
    updateCandleLights(currentTime);
   }
+  if(slot.kind==='votive'){const data=reviewSlots.get(id);votiveModels.get(id)?.setState({lit:filled,name:filled?data?.name:undefined,text:filled?data?.text:undefined,reserved:data?.reserved});}
   if(slot.kind==='plaque')writeWish(id);
   const owned=reviewSlots.get(id)?.owned??(!claimedSlots.has(id)&&!!readApplication(id));
   markOffering(id,slot.kind,slot.point,filled&&owned);

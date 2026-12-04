@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-04",
+  "siteVersion": 71,
+  "siteURL": "https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site/",
+  "publishedSitesSource": "90081252897d00df06e68c5f56ace02a6aa99c4a",
+  "canonicalBase": "1ccf90827b651db9b315b1fbd8f9874ade98bbad",
+  "trialBase": "38848fa0a1214b4c84e7f07e3716955292a2abbf",
+  "canonicalTests": 147,
+  "trialTests": 86,
+  "bothBuildsPassed": true,
+  "trialSourceParity": true,
+  "checkedSourceFiles": 395,
+  "newBrowserTestsThisTurn": false,
+  "publicAuditEvidence": "evidence/old-construction-audit-20261203/result.json",
+  "issuesChanged": false,
+  "realPaymentChanged": false,
+  "realDeviceTemperatureMeasured": false
+}

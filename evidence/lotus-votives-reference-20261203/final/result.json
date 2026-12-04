@@ -1,0 +1,332 @@
+[
+  {
+    "kind": "mobile",
+    "realDevice": false,
+    "fixture": "Two controlled public slot records in an isolated test browser",
+    "errors": [],
+    "stats": {
+      "count": 12,
+      "ids": [
+        "sample:Z07:votive:01",
+        "sample:Z07:votive:02",
+        "sample:Z07:votive:03",
+        "sample:Z07:votive:04",
+        "sample:Z07:votive:05",
+        "sample:Z07:votive:06",
+        "sample:Z07:votive:07",
+        "sample:Z07:votive:08",
+        "sample:Z07:votive:09",
+        "sample:Z07:votive:10",
+        "sample:Z07:votive:11",
+        "sample:Z07:votive:12"
+      ],
+      "lit": 2,
+      "geometryCopies": 1,
+      "atlas": 1,
+      "glazeMaps": 1,
+      "haloMaps": 1,
+      "extraLights": 0,
+      "plates": [
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:01",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:01"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:02",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:02"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:03",
+          "component": "nameplate",
+          "visibleName": "검수 가족",
+          "visibleText": "건강과 평안",
+          "applicationId": "sample:Z07:votive:03"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:04",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "",
+          "applicationId": "sample:Z07:votive:04"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:05",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:05"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:06",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:06"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:07",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:07"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:08",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:08"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:09",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:09"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:10",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:10"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:11",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:11"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:12",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:12"
+        }
+      ]
+    },
+    "pickDebug": {
+      "hit": {
+        "x": 196.49997752553813,
+        "y": 473.77808454670594
+      },
+      "pick": "sample:Z07:votive:03-lotus-nameplate",
+      "metadata": {
+        "lotusVotive": true,
+        "slotId": "sample:Z07:votive:03",
+        "component": "nameplate",
+        "visibleName": "검수 가족",
+        "visibleText": "건강과 평안",
+        "applicationId": "sample:Z07:votive:03"
+      },
+      "camera": [
+        -26.95250129699707,
+        1.8566249895095825,
+        -28.27999969482422
+      ],
+      "target": [
+        -28.20250129699707,
+        1.7366249895095824,
+        -28.31999969482422
+      ],
+      "open": []
+    },
+    "nameplatePick": true,
+    "publicNameCleared": true,
+    "privateReplacements": 18,
+    "privateLotus": true,
+    "privateResources": {
+      "models": 1,
+      "atlases": 1
+    },
+    "privateReturn": true,
+    "sdkDiagnostics": [
+      "Wrong protocol for WebSocket '[object Object]'"
+    ],
+    "passed": true
+  },
+  {
+    "kind": "pc",
+    "realDevice": false,
+    "fixture": "Two controlled public slot records in an isolated test browser",
+    "errors": [],
+    "stats": {
+      "count": 12,
+      "ids": [
+        "sample:Z07:votive:01",
+        "sample:Z07:votive:02",
+        "sample:Z07:votive:03",
+        "sample:Z07:votive:04",
+        "sample:Z07:votive:05",
+        "sample:Z07:votive:06",
+        "sample:Z07:votive:07",
+        "sample:Z07:votive:08",
+        "sample:Z07:votive:09",
+        "sample:Z07:votive:10",
+        "sample:Z07:votive:11",
+        "sample:Z07:votive:12"
+      ],
+      "lit": 2,
+      "geometryCopies": 1,
+      "atlas": 1,
+      "glazeMaps": 1,
+      "haloMaps": 1,
+      "extraLights": 0,
+      "plates": [
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:01",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:01"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:02",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:02"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:03",
+          "component": "nameplate",
+          "visibleName": "검수 가족",
+          "visibleText": "건강과 평안",
+          "applicationId": "sample:Z07:votive:03"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:04",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "",
+          "applicationId": "sample:Z07:votive:04"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:05",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:05"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:06",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:06"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:07",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:07"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:08",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:08"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:09",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:09"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:10",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:10"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:11",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:11"
+        },
+        {
+          "lotusVotive": true,
+          "slotId": "sample:Z07:votive:12",
+          "component": "nameplate",
+          "visibleName": "인등",
+          "visibleText": "빈자리",
+          "applicationId": "sample:Z07:votive:12"
+        }
+      ]
+    },
+    "pickDebug": {
+      "hit": {
+        "x": 720.0003630209999,
+        "y": 559.5914750223275
+      },
+      "pick": "sample:Z07:votive:03-lotus-nameplate",
+      "metadata": {
+        "lotusVotive": true,
+        "slotId": "sample:Z07:votive:03",
+        "component": "nameplate",
+        "visibleName": "검수 가족",
+        "visibleText": "건강과 평안",
+        "applicationId": "sample:Z07:votive:03"
+      },
+      "camera": [
+        -26.95250129699707,
+        1.8566249895095825,
+        -28.27999969482422
+      ],
+      "target": [
+        -28.20250129699707,
+        1.7366249895095824,
+        -28.31999969482422
+      ],
+      "open": []
+    },
+    "nameplatePick": true,
+    "publicNameCleared": true,
+    "privateReplacements": 18,
+    "privateLotus": true,
+    "privateResources": {
+      "models": 1,
+      "atlases": 1
+    },
+    "privateReturn": true,
+    "sdkDiagnostics": [],
+    "passed": true
+  }
+]

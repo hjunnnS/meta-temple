@@ -1,3 +1,4 @@
+import {createLotusVotive} from './lotus-votive';
 import type {Scene} from '@babylonjs/core/scene';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode';
 import {Mesh,} from '@babylonjs/core/Meshes/mesh';
@@ -16,6 +17,7 @@ import {reducedMotion} from './practice-light';
 
 export function privateDisplayModel(scene:Scene,item:DisplayItem,place:DisplayPosition,fibre:Texture){
  const root=new TransformNode('private-display-'+item.orderId,scene);root.position.set(...place.position);root.rotation.y=place.yaw;
+ let lotus:ReturnType<typeof createLotusVotive>|undefined;
  const materials:Material[]=[],textures:DynamicTexture[]=[];let paper:ReturnType<typeof createHanjiMaterial>|undefined,flame:Mesh|undefined;
  function material(name:string,colour:string,emission=0){const m=new StandardMaterial('display-'+name,scene);m.diffuseColor=Color3.FromHexString(colour);m.emissiveColor=m.diffuseColor.scale(emission);m.specularColor=new Color3(.08,.07,.05);materials.push(m);return m;}
  const wood=material('wood','#a37a4b'),gold=material('brass','#c4a66f'),cream=material('paper','#eee2c3');
@@ -49,6 +51,8 @@ export function privateDisplayModel(scene:Scene,item:DisplayItem,place:DisplayPo
   part(body,paper,0,.30,0);body.scaling.scaleInPlace(.55);
   cylinder('lantern-base',.19,.035,0,.035,0,gold);cylinder('lantern-cap',.18,.035,0,.55,0,gold);
   if(item.tag)inscription(item.name,'',.13,.10,.15);
+ }else if(item.kind==='votive'){
+  lotus=createLotusVotive(scene,'private-'+item.orderId,[0,.01,0],0,.25);lotus.root.parent=root;lotus.setState({lit:true,name:item.name,text:item.text});
  }else if(item.kind==='wish-plaque'){
   const rack=Number(item.slotId.split(':').at(-1)?.split('-')[0])||0;
   if(rack===1){const disk=cylinder('round-wish',.42,.04,0,.25,0,wood,40);disk.rotation.x=Math.PI/2;}
@@ -65,5 +69,5 @@ export function privateDisplayModel(scene:Scene,item:DisplayItem,place:DisplayPo
   }
   const light=material('flame','#ffd49a',.85);flame=part(MeshBuilder.CreateSphere('display-candle-flame',{diameter:1,segments:10},scene),light,0,item.kind==='candle'?.46:.32,item.kind==='candle'?0:-.09);flame.scaling.set(.045,.10,.045);
  }
- return {root,update(time:number){paper?.setVector3('eye',scene.activeCamera?.position??Vector3.Zero());if(flame&&!reducedMotion())flame.scaling.y=.10+.008*Math.sin(time*5.7);},dispose(){root.dispose();for(const m of materials)m.dispose(false,false);for(const tex of textures)tex.dispose();}};
+ return {root,update(time:number){paper?.setVector3('eye',scene.activeCamera?.position??Vector3.Zero());if(flame&&!reducedMotion())flame.scaling.y=.10+.008*Math.sin(time*5.7);},dispose(){lotus?.dispose();root.dispose();for(const m of materials)m.dispose(false,false);for(const tex of textures)tex.dispose();}};
 }

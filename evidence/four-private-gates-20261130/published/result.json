@@ -1,0 +1,148 @@
+[
+  {
+    "kind": "mobile",
+    "realDevice": false,
+    "entries": [
+      {
+        "id": "tree",
+        "arrival": [
+          91.5,
+          0.01,
+          40
+        ],
+        "returned": [
+          91.5,
+          0.01,
+          40
+        ],
+        "roomId": "browser-trial-room",
+        "samePlacements": true,
+        "automaticEntry": false
+      },
+      {
+        "id": "tea",
+        "arrival": [
+          71.5,
+          0.01,
+          -60
+        ],
+        "returned": [
+          71.5,
+          0.01,
+          -60
+        ],
+        "roomId": "browser-trial-room",
+        "samePlacements": true,
+        "automaticEntry": false
+      },
+      {
+        "id": "rear",
+        "arrival": [
+          21.5,
+          0.01,
+          78
+        ],
+        "returned": [
+          21.5,
+          0.01,
+          78
+        ],
+        "roomId": "browser-trial-room",
+        "samePlacements": true,
+        "automaticEntry": false
+      },
+      {
+        "id": "west",
+        "arrival": [
+          -29.5,
+          0.01,
+          -16
+        ],
+        "returned": [
+          -29.5,
+          0.01,
+          -16
+        ],
+        "roomId": "browser-trial-room",
+        "samePlacements": true,
+        "automaticEntry": false
+      }
+    ],
+    "errors": [],
+    "publicGateSmokeSystems": 1,
+    "passed": true
+  },
+  {
+    "kind": "pc",
+    "realDevice": false,
+    "entries": [
+      {
+        "id": "tree",
+        "arrival": [
+          91.5,
+          0.01,
+          40
+        ],
+        "returned": [
+          91.5,
+          0.01,
+          40
+        ],
+        "roomId": "browser-trial-room",
+        "samePlacements": true,
+        "automaticEntry": false
+      },
+      {
+        "id": "tea",
+        "arrival": [
+          71.5,
+          0.01,
+          -60
+        ],
+        "returned": [
+          71.5,
+          0.01,
+          -60
+        ],
+        "roomId": "browser-trial-room",
+        "samePlacements": true,
+        "automaticEntry": false
+      },
+      {
+        "id": "rear",
+        "arrival": [
+          21.5,
+          0.01,
+          78
+        ],
+        "returned": [
+          21.5,
+          0.01,
+          78
+        ],
+        "roomId": "browser-trial-room",
+        "samePlacements": true,
+        "automaticEntry": false
+      },
+      {
+        "id": "west",
+        "arrival": [
+          -29.5,
+          0.01,
+          -16
+        ],
+        "returned": [
+          -29.5,
+          0.01,
+          -16
+        ],
+        "roomId": "browser-trial-room",
+        "samePlacements": true,
+        "automaticEntry": true
+      }
+    ],
+    "errors": [],
+    "publicGateSmokeSystems": 1,
+    "passed": true
+  }
+]

@@ -1,3 +1,4 @@
+import {personalGates} from './personal-gates';
 import {naturalTrails} from './natural-trails';
 import {personalGateEffects} from './personal-gate-effects';
 import type {Scene} from '@babylonjs/core/scene';
@@ -16,11 +17,13 @@ export async function placeExperienceSpaces(scene:Scene,parts:Mesh[],wood:Standa
   mesh.position.set(x,y,z);mesh.material=material;mesh.receiveShadows=true;parts.push(mesh);return mesh;
  }
  await naturalTrails(scene);
+ const signs=new Map<string,StandardMaterial>();
  function plaque(text:string,x:number,y:number,z:number,yaw:number,width:number){
+  let m=signs.get(text);if(!m){
   const texture=new DynamicTexture('place-sign-'+text,{width:1024,height:256},scene,true),brush=texture.getContext() as CanvasRenderingContext2D;
   brush.fillStyle='#203d32';brush.fillRect(0,0,1024,256);brush.strokeStyle='#bca16c';brush.lineWidth=10;brush.strokeRect(12,12,1000,232);
   brush.font='bold 80px serif';brush.fillStyle='#eadfba';brush.textAlign='center';brush.textBaseline='middle';brush.fillText(text,512,133,940);texture.update();
-  const m=new StandardMaterial('place-sign-'+text,scene);m.diffuseTexture=texture;m.emissiveColor=new Color3(.06,.05,.03);
+  m=new StandardMaterial('place-sign-'+text,scene);m.diffuseTexture=texture;m.emissiveColor=new Color3(.06,.05,.03);signs.set(text,m);}
   const sign=MeshBuilder.CreatePlane('place-name',{width,height:width/4,sideOrientation:Mesh.DOUBLESIDE,backUVs:new Vector4(1,0,0,1)},scene);
   sign.position.set(x,y,z);sign.rotation.y=yaw;sign.material=m;parts.push(sign);
  }
@@ -67,4 +70,16 @@ export async function placeExperienceSpaces(scene:Scene,parts:Mesh[],wood:Standa
  gateRoof.rotation.y=Math.PI/4;gateRoof.scaling.x=.60;gateRoof.position.set(g.x,3.49,g.z);gateRoof.material=roof;parts.push(gateRoof);
  plaque('시간과 공간의 방',g.x-.245,2.76,g.z,Math.PI/2,2.3);
  personalGateEffects(scene);
+ const aura=new StandardMaterial('auxiliary-gate-glow',scene);aura.diffuseColor=Color3.Black();aura.emissiveColor=new Color3(.48,.38,.72);aura.disableLighting=true;aura.alpha=.42;
+ for(const site of personalGates.filter(g=>g.auxiliary)){
+  for(const dz of [-1.2,1.2]){
+   const base=box('personal-gate-base',.55,.14,.55,site.x,.07,site.z+dz,stone);base.metadata={privateGateId:site.id};
+   const column=box('personal-gate-column',.26,2.5,.26,site.x,1.39,site.z+dz,stone);column.metadata={privateGateId:site.id};
+  }
+  box('personal-gate-crossbeam',.38,.22,2.95,site.x,2.75,site.z,stone);
+  box('personal-gate-cap',.52,.16,3.15,site.x,2.94,site.z,stone);
+  plaque('시간과 공간의 방',site.x-.21,2.49,site.z,Math.PI/2,1.85);
+  const glow=MeshBuilder.CreateTube('personal-gate-soft-aura',{path:[new Vector3(site.x-.16,.19,site.z-1.01),new Vector3(site.x-.16,2.58,site.z-1.01),new Vector3(site.x-.16,2.58,site.z+1.01),new Vector3(site.x-.16,.19,site.z+1.01)],radius:.015,tessellation:6},scene);glow.material=aura;glow.isPickable=false;glow.metadata={privateGateId:site.id};parts.push(glow);
+ }
+ scene.metadata={...scene.metadata,personalGates:personalGates.map(g=>({...g}))};
 }
