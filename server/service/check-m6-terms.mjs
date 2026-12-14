@@ -1,7 +1,7 @@
 import assert from'node:assert/strict';import{randomUUID}from'node:crypto';import{pool,migrate}from'./database.mjs';import{trade}from'./trade.mjs';
 const account=randomUUID();let order;
 try{
- await migrate();const offers=(await pool.query('SELECT kind,days FROM offers WHERE enabled')).rows;assert.equal(offers.length,15);assert(offers.every(o=>[7,21,49].includes(o.days)));
+ await migrate();const offers=(await pool.query('SELECT kind,days FROM offers WHERE enabled AND price_yeonhwa IS NULL')).rows;assert.equal(offers.length,15);assert(offers.every(o=>[7,21,49].includes(o.days)));
  await pool.query('INSERT INTO accounts(id,email) VALUES($1,$2)',[account,account+'@example.test']);
  const slot=(await pool.query("SELECT id FROM slots s WHERE kind='lantern' AND NOT EXISTS(SELECT 1 FROM reservations r WHERE r.slot_id=s.id AND r.released_at IS NULL) AND NOT EXISTS(SELECT 1 FROM installations i WHERE i.slot_id=s.id AND i.removed_at IS NULL) LIMIT 1")).rows[0];
  const hold=(await pool.query("INSERT INTO reservations(account_id,slot_id,kind,offer_id,quoted_price,quoted_days,inscription,expires_at) VALUES($1,$2,'lantern','lantern-test-30',10000,30,'{}',now()+interval '5 minutes') RETURNING id",[account,slot.id])).rows[0];

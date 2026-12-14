@@ -1,3 +1,4 @@
+import {showAccountWallet,yeonhwaAmount} from './yeonhwa-wallet';
 import {passwordLogin} from './password-login';
 
 import {locale,t,translateMarkup} from './locales';
@@ -10,6 +11,7 @@ export function setupAccount(showMenu=true){
  dialog.innerHTML='<div class="panel-title"><h2 id="account-title">계정</h2><button aria-label="닫기" data-close>×</button></div><p data-status role="status"></p><ul></ul><button data-logout hidden>로그아웃</button>';
  translateMarkup(dialog);document.body.append(dialog);
  const status=dialog.querySelector<HTMLElement>('[data-status]')!;
+ const wallet=document.createElement('section');wallet.hidden=true;dialog.querySelector('ul')!.before(wallet);
  const logout=dialog.querySelector<HTMLButtonElement>('[data-logout]')!;
  const list=dialog.querySelector('ul')!;
  const accountChanges=typeof BroadcastChannel==='function'?new BroadcastChannel('sasa-account-changes'):null;
@@ -30,7 +32,7 @@ export function setupAccount(showMenu=true){
   if(!finishLogin())void refresh();
  });
  let sequence=0;
- function clear(){password.reset();dialog.querySelector('[data-deletion-pending]')?.remove();window.dispatchEvent(new CustomEvent('sasa:select',{detail:null}));dialog.querySelector('[data-account-office]')?.remove();dialog.querySelector('[data-staff-link]')?.remove();list.replaceChildren();status.textContent='';logout.hidden=true;}
+ function clear(){password.reset();wallet.replaceChildren();wallet.hidden=true;dialog.querySelector('[data-deletion-pending]')?.remove();window.dispatchEvent(new CustomEvent('sasa:select',{detail:null}));dialog.querySelector('[data-account-office]')?.remove();dialog.querySelector('[data-staff-link]')?.remove();list.replaceChildren();status.textContent='';logout.hidden=true;}
  async function api(path:string,body?:object){
   const response=await fetch('/api/service/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
   if(!response.ok)throw Error(String(response.status));return response.json();
@@ -41,6 +43,11 @@ export function setupAccount(showMenu=true){
    const [account,data,staff]=await Promise.all([api('me'),api('me/offerings'),api('staff/roles')]);
    if(n!==sequence)return;
    status.textContent=(account.username||account.email?(account.username||account.email)+' · ':'')+t('내 아이템')+' '+data.items.length+(locale==='ko'?'개':'');logout.hidden=false;
+   const walletView=document.createElement('div');
+   wallet.append(walletView);
+   void showAccountWallet(walletView).then(()=>{
+    if(n===sequence&&walletView.childElementCount)wallet.hidden=false;
+   }).catch(()=>{if(n===sequence){walletView.textContent=t('연결 상태를 확인해 주세요.');wallet.hidden=false;}});
    if(staff.roles.length){const link=document.createElement('a');link.href='/staff.html';link.textContent=t('시험 운영 화면');link.dataset.staffLink='';list.before(link);}
    const erase=document.createElement('button');erase.textContent=t('계정 삭제');
    if(account.deletionPending){
@@ -52,12 +59,12 @@ export function setupAccount(showMenu=true){
    };
    const states:Record<string,string>={cancelled:'결제 취소',pending:'결제 대기',paid:'결제 확인',installed:'설치됨',recovering:'설치 복구 중',refund_pending:'환불 중',refund_failed:'환불 확인 중',refunded:'환불 완료',expired:'기간 만료'};
    let selected:HTMLDetailsElement|null=null;
-   type AccountItem={orderId:string;kind:string;slotId:string;status:string;amountKrw:number;startsAt:string;endsAt:string;inquired:boolean;shareable:boolean;installationId:string};
+   type AccountItem={orderId:string;kind:string;slotId:string;status:string;amountKrw:number;amountYeonhwa:number|null;startsAt:string;endsAt:string;inquired:boolean;shareable:boolean;installationId:string};
    function renderItem(item:AccountItem){
     const li=document.createElement('li'),details=document.createElement('details'),title=document.createElement('summary'),info=document.createElement('p');
     const product=offerings[(item.kind==='wish-plaque'?'plaque':item.kind) as Offering];
     title.textContent=[t(product.label),t(product.place),t(states[item.status]??item.status)].join(' · ');
-    info.textContent=t('설치 자리')+' '+item.slotId.split(':').at(-1)+' · '+Number(item.amountKrw).toLocaleString(locale)+(locale==='ko'?'원':' KRW')+(item.endsAt?' · '+new Date(item.startsAt).toLocaleString(locale)+' ~ '+new Date(item.endsAt).toLocaleString(locale):'');
+    info.textContent=t('설치 자리')+' '+item.slotId.split(':').at(-1)+' · '+(item.amountYeonhwa!=null?yeonhwaAmount(item.amountYeonhwa):Number(item.amountKrw).toLocaleString(locale)+(locale==='ko'?'원':' KRW'))+(item.endsAt?' · '+new Date(item.startsAt).toLocaleString(locale)+' ~ '+new Date(item.endsAt).toLocaleString(locale):'');
     details.ontoggle=()=>{
      if(!dialog.open||!details.isConnected)return;
      if(details.open){

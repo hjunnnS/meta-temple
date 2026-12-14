@@ -2,12 +2,20 @@
 set -eu
 umask 077
 root="$(pwd)/.m3-local"
+if [ "${1:-}" = "--yeonhwa-integration" ]; then
+ export SASA_YEONHWA_TEST=1
+ set -- --integration
+fi
 if [ "${1:-}" = "--integration" ]; then
  root="$root/qa"
  export SASA_LOCAL_INTEGRATION=1
 fi
 db_port=54839
 db_name=temple_test
+if [ "${SASA_LOCAL_INTEGRATION:-0}" = "1" ] && [ "${SASA_YEONHWA_TEST:-0}" = "1" ]; then
+ root="$(pwd)/.m3-local/qa-yeonhwa"
+ db_port=54841
+fi
 if [ "${1:-}" = "--standalone" ]; then
  export SASA_LOCAL_TEST_LOGIN=1
  root="$root/standalone"

@@ -27,7 +27,7 @@ export function staff(account,area,method,input){
      WHERE r.state='open' OR (r.state='hidden' AND NOT i.text_deleted) GROUP BY i.id,s.kind,o.id ORDER BY i.id`);
     return [200,{rows:result.rows}];
    }
-   const queries={offers:'SELECT id,price_krw,days,enabled,revision FROM offers ORDER BY id',orders:'SELECT id,status,offer_id,slot_id,amount_krw FROM orders ORDER BY created_at DESC LIMIT 100',content:'SELECT id,kind FROM public_offerings ORDER BY id'};
+   const queries={offers:'SELECT id,price_krw,days,enabled,revision FROM offers WHERE price_yeonhwa IS NULL ORDER BY id',orders:'SELECT id,status,offer_id,slot_id,amount_krw FROM orders ORDER BY created_at DESC LIMIT 100',content:'SELECT id,kind FROM public_offerings ORDER BY id'};
    return [200,{rows:(await db.query(queries[area])).rows}];
   }
   if(method!=='POST'||typeof input.id!=='string'||typeof input.reason!=='string'||!input.reason.trim()||input.reason.length>200)return [400,{error:'invalid_action'}];
@@ -39,7 +39,7 @@ export function staff(account,area,method,input){
    if(!result.rowCount)return [409,{}];
   }else if(area==='offers'){
    if(typeof input.enabled!=='boolean'||!Number.isSafeInteger(input.price)||input.price<=0||input.price>2147483647)return [400,{error:'invalid_offer'}];
-   before=(await db.query('SELECT enabled,price_krw,revision FROM offers WHERE id=$1 FOR UPDATE',[input.id])).rows[0];
+   before=(await db.query('SELECT enabled,price_krw,revision FROM offers WHERE id=$1 AND price_yeonhwa IS NULL FOR UPDATE',[input.id])).rows[0];
    if(!before)return [404,{}];
    if(before.revision!==input.revision)return [409,{error:'revision_changed'}];
    after=(await db.query('UPDATE offers SET enabled=$2,price_krw=$3,revision=revision+1 WHERE id=$1 RETURNING enabled,price_krw,revision',[input.id,input.enabled,input.price])).rows[0];

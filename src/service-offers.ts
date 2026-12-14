@@ -1,9 +1,10 @@
+import {readYeonhwa,showTrialCharge,WalletError,yeonhwaAmount} from './yeonhwa-wallet';
 import {inscriptionError,inscriptionLimits} from './inscription.ts';
 import {locale,t,translateMarkup} from './locales';
 import type {Offering} from './reception.ts';
 import {lanternMap,type MapSlot} from './lantern-map';
 const spot=(id:string)=>id.split(':').at(-1)??id;
-interface Offer {id:string;kind:string;days:number;priceKrw:number}
+interface Offer {id:string;kind:string;days:number;priceKrw:number|null;priceYeonhwa:number|null}
 const zones:Record<Offering,string>={lantern:'Z02',votive:'Z07',memorial:'Z06',plaque:'Z08',candle:'Z03'};
 async function service(path:string,body?:object){
  const response=await fetch('/api/service/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
@@ -17,16 +18,27 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
  const note=document.createElement('p'),controls=document.createElement('div');note.setAttribute('role','status');controls.className='offer-controls';section.append(note,controls);section.dataset.kind=kind;
  const stage=(value:string)=>{section.dataset.stage=value;window.dispatchEvent(new Event('sasa:offer-stage'));};
  let catalogue:Offer[]=[];const checkoutOrders=new Set<string>();
- function terms(selected:Offer,preferred?:string,draft?:FormData){const choices=document.createElement('div');choices.className='offer-terms';const label=document.createElement('h3');label.textContent=t('기간');choices.append(label);for(const item of catalogue){const btn=document.createElement('button');btn.type='button';btn.textContent=pass(item.days,item.priceKrw);btn.setAttribute('aria-pressed',String(item.id===selected.id));btn.onclick=async()=>{btn.disabled=true;try{await select(item,section.querySelector<HTMLSelectElement>('select[name=slot]')?.value||preferred,section.querySelector('form')?new FormData(section.querySelector('form')!):draft);}catch(e){note.textContent=(e as Error).message;}finally{btn.disabled=false;}};choices.append(btn);}return choices;}
+ function terms(selected:Offer,preferred?:string,draft?:FormData){const choices=document.createElement('div');choices.className='offer-terms';const label=document.createElement('h3');label.textContent=t('기간');choices.append(label);for(const item of catalogue){const btn=document.createElement('button');btn.type='button';btn.textContent=pass(item);btn.setAttribute('aria-pressed',String(item.id===selected.id));btn.onclick=async()=>{btn.disabled=true;try{await select(item,section.querySelector<HTMLSelectElement>('select[name=slot]')?.value||preferred,section.querySelector('form')?new FormData(section.querySelector('form')!):draft);}catch(e){note.textContent=(e as Error).message;}finally{btn.disabled=false;}};choices.append(btn);}return choices;}
 
- function button(label:string,action:()=>Promise<void>){
+ function button(label:string,action:()=>Promise<void|false>){
   const btn=document.createElement('button');btn.textContent=t(label);if(['신청 내용 확인','이 자리에 예약','주문 확인','시험 결제하기'].includes(label))btn.className='offer-main-action';controls.append(btn);
-  btn.onclick=async()=>{if(label!=='신청 내용 확인'&&!navigator.onLine){note.textContent=t('연결 상태를 확인해 주세요.');stage('offline');return;}btn.disabled=true;try{await action();}catch(error){stage('error');note.textContent=(error as Error).message;}finally{btn.disabled=false;}};
+  btn.onclick=async()=>{if(label!=='신청 내용 확인'&&!navigator.onLine){note.textContent=t('연결 상태를 확인해 주세요.');stage('offline');return;}btn.disabled=true;let keepDisabled=false;try{keepDisabled=await action()===false;}catch(error){stage('error');note.textContent=(error as Error).message;}finally{btn.disabled=keepDisabled;}};
   return btn;
  }
  const duration=(days:number)=>new Intl.NumberFormat(locale,{style:'unit',unit:'day',unitDisplay:'long'}).format(days);
  const amount=(value:number)=>new Intl.NumberFormat(locale,{style:'currency',currency:'KRW',maximumFractionDigits:0}).format(value);
- const pass=(days:number,price:number)=>locale==='ko'?days+'일 · '+price.toLocaleString('ko-KR')+'원':duration(days)+' · '+amount(price);
+ const displayPrice=(offer:Offer)=>offer.priceYeonhwa===null?amount(offer.priceKrw!):yeonhwaAmount(offer.priceYeonhwa);
+ const pass=(offer:Offer)=>duration(offer.days)+' · '+displayPrice(offer);
+ async function walletBalance(){
+  try{return (await readYeonhwa()).balance;}
+  catch(error){if(error instanceof WalletError&&error.status===401)return null;throw error;}
+ }
+ function walletDetails(price:number,balance:number|null){
+  if(balance===null)return t('로그인 후 잔액 확인');
+  return t('보유 연화')+' '+yeonhwaAmount(balance)+' · '+(balance<price
+   ? t('부족한 연화')+' '+yeonhwaAmount(price-balance)
+   : t('사용 후 잔액')+' '+yeonhwaAmount(balance-price));
+ }
  async function held(retry?:()=>Promise<void>){
   const result=await service('trade/hold');stage('reserved');controls.replaceChildren();
   if(result.waiting){stage('waiting');note.textContent=t('동시 신청을 확인하고 있습니다.');button('결과 확인',()=>held(retry));return;}
@@ -40,6 +52,7 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
    if(order.status!=='pending'){followOrder(order.id,h.slotId,order.status);return;}
    payment(order.id,h.slotId,order.amount_krw);
   });
+  if(h.priceYeonhwa!=null){checkout.remove();await reservedYeonhwa(h,result.serverTime);return;}
   if(h.paymentLock){stage('pending');note.textContent=spot(h.slotId)+' · '+t('결제 확인 중');return;}
   const cancel=button('예약 취소',async()=>{await service('trade/cancel',{});await restart();});
   const deadline=Date.now()+Date.parse(h.expiresAt)-(result.serverTime??Date.now());
@@ -61,6 +74,56 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
   }
   void tick();
  }
+ async function reservedYeonhwa(h:{id:string;slotId:string;priceYeonhwa:number;days:number;expiresAt:string},serverTime:number){
+  const details=document.createElement('p');
+  controls.append(details);
+  const countdown=document.createElement('span');
+  note.replaceChildren(document.createTextNode(spot(h.slotId)+' · '+duration(h.days)+' · '+yeonhwaAmount(h.priceYeonhwa)+' · '),countdown);
+  const deadline=Date.now()+Date.parse(h.expiresAt)-serverTime;
+  let expired=false;
+  function tick(){
+   if(!countdown.isConnected)return;
+   const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+   if(!seconds){
+    expired=true;
+    confirm.disabled=true;
+    charge.disabled=true;
+    countdown.textContent=t('예약 시간이 지났습니다.');
+    return;
+   }
+   const time=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+   countdown.textContent=t('{time} 남음').replace('{time}',time);
+   window.setTimeout(tick,1000);
+  }
+  const confirm=button('연화로 봉헌하기',async()=>{
+   try{
+    const order=await service('trade/yeonhwa-install',{holdId:h.id});
+    checkoutOrders.add(order.id);
+    followOrder(order.id,h.slotId,order.status,undefined,true);
+   }catch(error){
+    const code=(error as {code?:string}).code;
+    if(code==='insufficient_yeonhwa'){await updateBalance();return confirm.disabled?false:undefined;}
+    if(code==='expired_hold'){await held();return;}
+    throw error;
+   }
+  });
+  confirm.className='offer-main-action';
+  confirm.disabled=true;
+  const charge=button('시험 충전 열기',async()=>{
+   const box=document.createElement('div');
+   controls.append(box);
+   try{await showTrialCharge(box,updateBalance);charge.hidden=true;}
+   catch(error){box.remove();throw error;}
+  });
+  button('예약 취소',async()=>{await service('trade/cancel',{});await restart();});
+  tick();
+  async function updateBalance(){
+   const current=await walletBalance();
+   details.textContent=walletDetails(h.priceYeonhwa,current);
+   confirm.disabled=expired||current===null||current<h.priceYeonhwa;
+  }
+  await updateBalance();
+ }
  function payment(id:string,slot:string,price:number){
   controls.replaceChildren();stage('payment');
   note.textContent=spot(slot)+' · '+t('결제 확인 중')+' · '+amount(price);
@@ -72,9 +135,9 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
    followOrder(id,slot,status,price);
   });
  }
- function followOrder(id:string,slot:string,initial:string,price?:number){
+ function followOrder(id:string,slot:string,initial:string,price?:number,withYeonhwa=false){
   const statusLine=document.createElement('span');controls.replaceChildren();note.replaceChildren(statusLine);
-  const labels:Record<string,string>={installed:'시험 결제 및 설치 완료',refunded:'환불 완료',refund_pending:'환불 중',refund_failed:'환불 확인 중',cancelled:'결제 취소',expired:'기간 만료',unknown:'결제 확인 중'};
+  const labels:Record<string,string>={installed:withYeonhwa?'연화 차감 및 봉헌 설치 완료':'시험 결제 및 설치 완료',refunded:'환불 완료',refund_pending:'환불 중',refund_failed:'환불 확인 중',cancelled:'결제 취소',expired:'기간 만료',unknown:'결제 확인 중'};
   async function show(status:string){
    if(!statusLine.isConnected)return;stage(status);
    statusLine.textContent=spot(slot)+' · '+t(labels[status]??'결제 완료 · 같은 자리 설치 확인 중');
@@ -99,7 +162,7 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
   try{quote=(await service('quote',{offerId:offer.id})).offer;}
   catch(error){if((error as {code?:string}).code==='not_available'){stopped();return;}throw error;}
   const data=await service('temples/sample:sasa/zones/'+zones[kind]+'/slots');
-  stage('rows');controls.replaceChildren();note.textContent=t('시험 상품')+' · '+pass(quote.days,quote.priceKrw);
+  stage('rows');controls.replaceChildren();note.textContent=t('시험 상품')+' · '+pass(quote);
   controls.append(terms(quote,preferred,draft));
   const free=data.slots.filter((s:{status:string})=>s.status==='free');
   if(!free.length&&kind!=='lantern'){
@@ -109,8 +172,8 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
   if(automatic&&free.length)preferred=free[Math.floor(Math.random()*free.length)].slotId;
   const available=free.some((s:{slotId:string})=>s.slotId===preferred);
   if(reselect||(preferred&&!available))note.textContent=t('다른 자리를 선택하세요');
-  if(previous&&previous.priceKrw!==quote.priceKrw){
-   note.textContent=t('변경된 가격을 확인해 주세요.')+' '+amount(previous.priceKrw)+' → '+pass(quote.days,quote.priceKrw)
+  if(previous&&displayPrice(previous)!==displayPrice(quote)){
+   note.textContent=t('변경된 가격을 확인해 주세요.')+' '+displayPrice(previous)+' → '+pass(quote)
     +(available?'':' · '+t('다른 자리를 선택하세요'));
   }
   const chosen=document.createElement('p');chosen.className='offer-selection';controls.append(chosen);
@@ -147,7 +210,15 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
    const payload={revision:quote.revision,offerId:offer.id,slotId:choice.value,name,tag,text,public:publish};
    stage('confirm');controls.replaceChildren();note.textContent=t('신청 내용 확인');
    const summary=document.createElement('dl');summary.className='offer-summary';
-   for(const [label,value]of [[t('설치 자리'),spot(choice.value)],[t('기간'),duration(quote.days)],[t('금액'),amount(quote.priceKrw)],[t('표시 이름'),name||'—'],[t('문구 공개에 동의'),t(publish?'공개':'비공개')],[t('소원·추모 문구'),text||'—']]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;summary.append(dt,dd);}controls.append(summary);
+   for(const [label,value]of [[t('설치 자리'),spot(choice.value)],[t('기간'),duration(quote.days)],[t('금액'),displayPrice(quote)],[t('표시 이름'),name||'—'],[t('문구 공개에 동의'),t(publish?'공개':'비공개')],[t('소원·추모 문구'),text||'—']]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;summary.append(dt,dd);}controls.append(summary);
+   if(quote.priceYeonhwa!==null){
+    const preview=document.createElement('p');
+    preview.textContent=t('확인 중입니다.');
+    controls.append(preview);
+    const units=quote.priceYeonhwa;
+    void walletBalance().then(balance=>{preview.textContent=walletDetails(units,balance);})
+     .catch(()=>{preview.textContent=t('연결 상태를 확인해 주세요.');});
+   }
    const edit=button('신청 내용 수정',()=>select(offer,payload.slotId,d,false,false,quote));edit.className='offer-edit';
    button('취소',restart);const reserve=button('이 자리에 예약',async()=>{
     const retry=()=>select(offer,payload.slotId,d,false,true,quote);

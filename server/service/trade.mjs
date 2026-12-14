@@ -1,6 +1,7 @@
 import {inscriptionError} from '../../src/inscription.ts';
 import {randomInt} from 'node:crypto';
-import {maintainOrders} from './lifecycle.mjs';
+import {balance,lockWallet} from './yeonhwa.mjs';
+import {installOrder,maintainOrders} from './lifecycle.mjs';
 import {pool,transaction} from './database.mjs';
 class TradeError extends Error{constructor(status,message){super(message);this.status=status;}}
 const deny=(status,message)=>{throw new TradeError(status,message);};
@@ -21,13 +22,13 @@ async function settle(db){
   const {rows}=await db.query('SELECT e.* FROM entries e JOIN offers o ON o.id=e.offer_id WHERE e.slot_id=$1 AND o.enabled ORDER BY e.account_id',[draw.slot_id]);
   if(rows.length){
    const e=rows[randomInt(rows.length)];
-   await db.query("INSERT INTO reservations(account_id,slot_id,kind,offer_id,inscription,quoted_price,quoted_days,expires_at) SELECT $1,s.id,s.kind,$3,$4,f.price_krw,f.days,$5::timestamptz+interval '5 minutes' FROM slots s JOIN offers f ON f.id=$3 WHERE s.id=$2 AND $5::timestamptz+interval '5 minutes'>now() ON CONFLICT DO NOTHING",[e.account_id,e.slot_id,e.offer_id,e.inscription,draw.closes_at]);
+   await db.query("INSERT INTO reservations(account_id,slot_id,kind,offer_id,inscription,quoted_price,quoted_days,quoted_yeonhwa,expires_at) SELECT $1,s.id,s.kind,$3,$4,f.price_krw,f.days,f.price_yeonhwa,$5::timestamptz+interval '5 minutes' FROM slots s JOIN offers f ON f.id=$3 WHERE s.id=$2 AND $5::timestamptz+interval '5 minutes'>now() ON CONFLICT DO NOTHING",[e.account_id,e.slot_id,e.offer_id,e.inscription,draw.closes_at]);
   }
   await db.query('DELETE FROM draws WHERE slot_id=$1',[draw.slot_id]);
  }
 }
-const held=async(db,account)=>(await db.query('SELECT id,slot_id AS "slotId",offer_id AS "offerId",expires_at AS "expiresAt",payment_lock AS "paymentLock" FROM reservations WHERE account_id=$1 AND released_at IS NULL',[account])).rows[0]??null;
-export async function trade(action,method,input,account){
+const held=async(db,account)=>(await db.query('SELECT id,slot_id AS "slotId",offer_id AS "offerId",expires_at AS "expiresAt",payment_lock AS "paymentLock",quoted_yeonhwa AS "priceYeonhwa",quoted_days AS days FROM reservations WHERE account_id=$1 AND released_at IS NULL',[account])).rows[0]??null;
+export async function trade(action,method,input,account,{yeonhwaTrial=false}={}){
  try{const result=await transaction(async db=>{
   // Serialize allocation and settlement across local service processes, including empty slots.
   await db.query('SELECT pg_advisory_xact_lock(541931)');await settle(db);
@@ -38,10 +39,10 @@ export async function trade(action,method,input,account){
   if(method!=='POST')deny(405,'method');
   if(action==='enter'){
    const eligible=await db.query('SELECT 1 FROM accounts WHERE id=$1 AND deletion_requested_at IS NULL',[account]);if(!eligible.rowCount)deny(409,'deletion_requested');
-   const {rows:[slot]}=await db.query('SELECT s.id,s.kind,o.revision,o.enabled FROM slots s JOIN offers o ON o.kind=s.kind WHERE s.id=$1 AND o.id=$2',[input.slotId,input.offerId]);
+   const {rows:[slot]}=await db.query('SELECT s.id,s.kind,o.revision,o.enabled,o.price_yeonhwa FROM slots s JOIN offers o ON o.kind=s.kind WHERE s.id=$1 AND o.id=$2',[input.slotId,input.offerId]);
    if(slot&&!slot.enabled)deny(409,'offer_stopped');
    if(slot&&slot.revision!==(input.revision??1))deny(409,'offer_changed');
-   if(!slot)deny(409,'incompatible_offer');
+   if(!slot||(slot.price_yeonhwa!==null)!==yeonhwaTrial)deny(409,'incompatible_offer');
    if(await held(db,account))deny(409,'already_reserved');
    const taken=await db.query('SELECT 1 FROM installations WHERE slot_id=$1 AND removed_at IS NULL UNION ALL SELECT 1 FROM reservations WHERE slot_id=$1 AND released_at IS NULL',[slot.id]);
    if(taken.rowCount)deny(409,'unavailable');
@@ -58,10 +59,36 @@ export async function trade(action,method,input,account){
    if(h)await db.query('UPDATE reservations SET released_at=now() WHERE id=$1',[h.id]);
    return [200,{cancelled:true}];
   }
+  if(action==='yeonhwa-install'){
+   if(!yeonhwaTrial)deny(404,'unknown_action');
+   if(!uuid(input.holdId)||Object.keys(input).some(key=>key!=='holdId'))deny(400,'invalid_hold');
+   if(!await lockWallet(db,account))deny(409,'deletion_requested');
+   const {rows:[previous]}=await db.query(
+    'SELECT id,status,amount_yeonhwa AS "amountYeonhwa" FROM orders WHERE reservation_id=$1 AND account_id=$2 AND amount_yeonhwa IS NOT NULL',
+    [input.holdId,account]
+   );
+   const available=await balance(db,account);
+   if(previous)return [200,{...previous,balance:available}];
+   const h=await held(db,account);
+   if(!h||h.id!==input.holdId||h.paymentLock)deny(409,'expired_hold');
+   if(h.priceYeonhwa===null)deny(409,'incompatible_offer');
+   if(available<h.priceYeonhwa)deny(409,'insufficient_yeonhwa');
+   const {rows:[order]}=await db.query(`
+    INSERT INTO orders(reservation_id,account_id,slot_id,amount_krw,amount_yeonhwa,offer_id,term_days,inscription)
+    SELECT id,account_id,slot_id,0,quoted_yeonhwa,offer_id,quoted_days,inscription
+    FROM reservations WHERE id=$1 RETURNING *`,[h.id]);
+   await db.query(`
+    INSERT INTO yeonhwa_entries(account_id,reference_id,kind,delta,order_id)
+    VALUES($1,$2,'offering',$3,$2)`,[account,order.id,-h.priceYeonhwa]);
+   // Installation and spending commit together. A failed insert leaves the reservation and balance intact.
+   await installOrder(db,order);
+   return [200,{id:order.id,status:'installed',amountYeonhwa:h.priceYeonhwa,balance:available-h.priceYeonhwa}];
+  }
   if(action==='checkout'){
    if(!uuid(input.holdId))deny(400,'invalid_hold');
-   const prior=await db.query('SELECT id,amount_krw,status FROM orders WHERE reservation_id=$1 AND account_id=$2',[input.holdId,account]);if(prior.rowCount)return [200,prior.rows[0]];
+   const prior=await db.query('SELECT id,amount_krw,status FROM orders WHERE reservation_id=$1 AND account_id=$2 AND amount_yeonhwa IS NULL',[input.holdId,account]);if(prior.rowCount)return [200,prior.rows[0]];
    const h=await held(db,account);if(!h||h.id!==input.holdId)deny(409,'expired_hold');
+   if(h.priceYeonhwa!==null)deny(409,'incompatible_offer');
    const {rows:[o]}=await db.query('INSERT INTO orders(reservation_id,account_id,slot_id,amount_krw,offer_id,term_days,inscription) SELECT r.id,r.account_id,r.slot_id,r.quoted_price,r.offer_id,r.quoted_days,r.inscription FROM reservations r WHERE r.id=$1 RETURNING id,amount_krw,status',[h.id]);
    if(!o)deny(409,'offer_stopped');
    await db.query('UPDATE reservations SET payment_lock=true WHERE id=$1',[h.id]);
@@ -72,6 +99,10 @@ export async function trade(action,method,input,account){
   if(!uuid(input.orderId))deny(400,'invalid_order');
   const {rows:[order]}=await db.query('SELECT * FROM orders WHERE id=$1 AND account_id=$2',[input.orderId,account]);
   if(!order)deny(404,'unknown_order');
+  if(order.amount_yeonhwa!==null){
+   if(yeonhwaTrial&&action==='reconcile')return [200,{id:order.id,status:order.status}];
+   deny(409,'incompatible_offer');
+  }
   if(action==='test-cancel'){
    if(order.status==='cancelled')return [200,{id:order.id,status:'cancelled'}];
    const receipt=await db.query("UPDATE test_receipts SET status='cancelled' WHERE order_id=$1 AND status='pending' AND $2='pending'",[order.id,order.status]);

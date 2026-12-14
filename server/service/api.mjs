@@ -1,3 +1,4 @@
+import {chargePackages,readWallet,trialCharge} from './yeonhwa.mjs';
 import {passwordAccount} from './password-account.mjs';
 import {authConfig,firebaseVerifier,verifiedIdentity} from './external-auth.mjs';
 import {maintainPrivacy} from './operations.mjs';
@@ -25,6 +26,7 @@ async function issueSession(db,id,raw,previous){
 }
 export async function serviceApi(env=process.env,allowedHosts){
  const hosts=allowedHosts??['127.0.0.1:4330','localhost:4330','127.0.0.1:4340','localhost:4340',...(env.SASA_LOCAL_INTEGRATION==='1'?['127.0.0.1:4341']:[])];
+ const yeonhwaTrial=env.SASA_LOCAL_INTEGRATION==='1'&&env.SASA_YEONHWA_TEST==='1';
  const external=env.SASA_LOCAL_INTEGRATION==='1'?null:authConfig(env);
  const verify=external&&firebaseVerifier(external);
  const temporaryEmail=localPreviewEmail(env,external);
@@ -117,13 +119,16 @@ export async function serviceApi(env=process.env,allowedHosts){
     if(signedOut)presence(signedOut.account_id,cookieHash,'logout',{});
     res.setHeader('Set-Cookie','sasa_session=; Path=/api/service; HttpOnly; SameSite=Strict; Max-Age=0');return send(200,{signedOut:true});
    }
+   if(path==='/api/service/yeonhwa/packages'&&req.method==='GET'){
+    return yeonhwaTrial?send(200,{testOnly:true,packages:chargePackages}):send(404,{error:'unavailable'});
+   }
    if(path==='/api/service/offers'&&req.method==='GET'){
-    const {rows}=await pool.query('SELECT id,revision,kind,days,price_krw AS "priceKrw" FROM offers WHERE enabled ORDER BY kind,days');
+    const {rows}=await pool.query('SELECT id,revision,kind,days,CASE WHEN price_yeonhwa IS NULL THEN price_krw END AS "priceKrw",price_yeonhwa AS "priceYeonhwa" FROM offers WHERE enabled AND (price_yeonhwa IS NOT NULL)=$1 ORDER BY kind,days',[yeonhwaTrial]);
     return send(200,{testOnly:true,offers:rows});
    }
    if(path==='/api/service/quote'&&req.method==='POST'){
     if(typeof input.offerId!=='string'||Object.keys(input).some(k=>k!=='offerId'))return send(400,{error:'invalid_offer'});
-    const {rows:[offer]}=await pool.query('SELECT id,revision,kind,days,price_krw AS "priceKrw" FROM offers WHERE id=$1 AND enabled',[input.offerId]);
+    const {rows:[offer]}=await pool.query('SELECT id,revision,kind,days,CASE WHEN price_yeonhwa IS NULL THEN price_krw END AS "priceKrw",price_yeonhwa AS "priceYeonhwa" FROM offers WHERE id=$1 AND enabled AND (price_yeonhwa IS NOT NULL)=$2',[input.offerId,yeonhwaTrial]);
     if(!offer)return send(409,{error:'not_available'});
     return send(200,{testOnly:true,offer});
    }
@@ -159,6 +164,14 @@ export async function serviceApi(env=process.env,allowedHosts){
     const [code,result]=practice(digest(key),path.split('/').pop(),input);return send(code,result);
    }
    if(!account)return send(401,{error:'login_required'});
+   if(path==='/api/service/yeonhwa/wallet'&&req.method==='GET'){
+    return yeonhwaTrial?send(200,await readWallet(account.id)):send(404,{error:'unavailable'});
+   }
+   if(path==='/api/service/yeonhwa/test-charge'&&req.method==='POST'){
+    if(!yeonhwaTrial)return send(404,{error:'unavailable'});
+    const [code,data]=await trialCharge(account.id,input);
+    return send(code,data);
+   }
    if(path==='/api/service/private-room/access'){
     const [code,data]=await transaction(db=>privateAccess(db,account.id,req.method,input));return send(code,data);
    }
@@ -197,7 +210,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     return result.rowCount?send(200,{hidden:true}):send(404,{error:'unavailable'});
    }
    if(path.startsWith('/api/service/trade/')){
-    const [status,result]=await trade(path.slice('/api/service/trade/'.length),req.method,input,account.id);
+    const [status,result]=await trade(path.slice('/api/service/trade/'.length),req.method,input,account.id,{yeonhwaTrial});
     return send(status,result);
    }
    if(req.method==='GET'&&path==='/api/service/me')return send(200,{email:account.email,username:account.username,deletionPending:account.deletionPending});
@@ -211,7 +224,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     return found?send(200,{received:true}):send(404,{error:'unavailable'});
    }
    if(req.method==='GET'&&path==='/api/service/me/offerings'){
-    const {rows}=await pool.query(`SELECT o.id AS "orderId",EXISTS(SELECT 1 FROM events e WHERE e.order_id=o.id AND e.kind='order_inquiry') AS inquired,o.slot_id AS "slotId", s.kind,i.id AS "installationId",i.starts_at AS "startsAt",i.ends_at AS "endsAt",i.removed_at AS "removedAt",EXISTS(SELECT 1 FROM public_offerings pub WHERE pub.id=i.id) AS shareable,o.status,o.amount_krw AS "amountKrw",s.zone_id AS "zoneId" FROM orders o JOIN slots s ON s.id=o.slot_id LEFT JOIN installations i ON i.order_id=o.id WHERE o.account_id=$1 ORDER BY o.created_at DESC`,[account.id]);
+    const {rows}=await pool.query(`SELECT o.id AS "orderId",EXISTS(SELECT 1 FROM events e WHERE e.order_id=o.id AND e.kind='order_inquiry') AS inquired,o.slot_id AS "slotId", s.kind,i.id AS "installationId",i.starts_at AS "startsAt",i.ends_at AS "endsAt",i.removed_at AS "removedAt",EXISTS(SELECT 1 FROM public_offerings pub WHERE pub.id=i.id) AS shareable,o.status,o.amount_krw AS "amountKrw",o.amount_yeonhwa AS "amountYeonhwa",s.zone_id AS "zoneId" FROM orders o JOIN slots s ON s.id=o.slot_id LEFT JOIN installations i ON i.order_id=o.id WHERE o.account_id=$1 ORDER BY o.created_at DESC`,[account.id]);
     return send(200,{items:rows});
    }
    return send(404,{error:'unknown_resource'});

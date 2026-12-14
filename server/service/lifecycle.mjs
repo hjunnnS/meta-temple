@@ -7,6 +7,11 @@ async function record(db,o,kind){
 async function release(db,o){
  await db.query('UPDATE reservations SET released_at=COALESCE(released_at,now()),payment_lock=false WHERE id=$1',[o.reservation_id]);
 }
+export async function installOrder(db,o){
+ await db.query("INSERT INTO installations(order_id,account_id,slot_id,starts_at,ends_at) VALUES ($1,$2,$3,now(),now()+$4::integer*interval '24 hours')",[o.id,o.account_id,o.slot_id,o.term_days]);
+ await db.query("UPDATE orders SET status='installed',install_attempts=install_attempts+1 WHERE id=$1",[o.id]);
+ await release(db,o);await record(db,o,'installed');
+}
 export async function maintainOrders(){
  return transaction(async db=>{
   await db.query('SELECT pg_advisory_xact_lock(541931)');
@@ -29,9 +34,7 @@ export async function maintainOrders(){
    }
    await db.query('SAVEPOINT install_attempt');
    try{
-    await db.query("INSERT INTO installations(order_id,account_id,slot_id,starts_at,ends_at) VALUES ($1,$2,$3,now(),now()+$4::integer*interval '24 hours')",[o.id,o.account_id,o.slot_id,o.term_days]);
-    await db.query("UPDATE orders SET status='installed',install_attempts=install_attempts+1 WHERE id=$1",[o.id]);
-    await release(db,o);await record(db,o,'installed');
+    await installOrder(db,o);
    }catch(error){
     await db.query('ROLLBACK TO SAVEPOINT install_attempt');
     if(!error.code)throw error;
