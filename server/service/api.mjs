@@ -1,3 +1,4 @@
+import {passwordAccount} from './password-account.mjs';
 import {authConfig,firebaseVerifier,verifiedIdentity} from './external-auth.mjs';
 import {maintainPrivacy} from './operations.mjs';
 import {staff} from './staff.mjs';
@@ -44,6 +45,20 @@ export async function serviceApi(env=process.env,allowedHosts){
     let data='';for await(const chunk of req){data+=chunk;if(data.length>(path==='/api/service/auth/finish'?18000:2048))return send(413,{error:'size'});}
     try{input=JSON.parse(data||'{}');}catch{return send(400,{error:'invalid_json'});}
     if(!input||typeof input!=='object')return send(400,{error:'invalid_input'});
+   }
+   const credentials = path.match(/^\/api\/service\/auth\/(register|signin|recover)$/);
+   if(credentials && req.method==='POST'){
+    const raw=token();
+    const [status,body]=await passwordAccount({
+     pool,transaction,action:credentials[1],input,address:req.socket.remoteAddress,
+     startSession:(db,id)=>issueSession(db,id,raw,cookieHash)
+    });
+    if(status===200){
+     privateSpaces.leave(cookieHash);
+     if(guest)presence('guest:'+digest(guest),digest(guest),'logout',{});
+     res.setHeader('Set-Cookie',sessionCookie(raw));
+    }
+    return send(status,body);
    }
    if(path==='/api/service/time'&&req.method==='GET')return send(200,{time:Date.now()});
    if(path==='/api/service/auth/methods'&&req.method==='GET')return send(200,{external:!!external,temporaryEmail,methods:external?.methods??[],client:external?.client});
@@ -124,7 +139,7 @@ export async function serviceApi(env=process.env,allowedHosts){
      CASE WHEN s.kind='wish-plaque' AND NOT i.text_deleted AND i.account_id=(SELECT account_id FROM sessions WHERE digest=$2 AND expires_at>now()) THEN o.inscription->>'text' ELSE pub.text END AS text,(i.id IS NOT NULL) AS installed,CASE WHEN i.id IS NOT NULL THEN 'occupied' WHEN EXISTS(SELECT 1 FROM reservations r WHERE r.slot_id=s.id AND r.released_at IS NULL AND (r.payment_lock OR r.expires_at>now())) THEN 'reserved' ELSE 'free' END AS status FROM slots s LEFT JOIN installations i ON i.slot_id=s.id AND i.removed_at IS NULL AND i.starts_at<=now() AND i.ends_at>now() LEFT JOIN orders o ON o.id=i.order_id LEFT JOIN public_offerings pub ON pub.id=i.id WHERE s.zone_id=$1 ORDER BY s.id`,[zone,cookieHash]);
     return send(200,{schemaVersion:1,layoutVersion:layoutDraft.version,templeId:'sample:sasa',zoneId:zone,coordinateSystem:{units:'metre',up:'+Y',north:'+Z',rotation:'radian'},slots:rows});
    }
-   const {rows:[account]}=await pool.query('SELECT a.id,a.email,(a.deletion_requested_at IS NOT NULL) AS "deletionPending" FROM accounts a JOIN sessions s ON a.id=s.account_id WHERE s.digest=$1 AND s.expires_at>now()',[cookieHash]);
+   const {rows:[account]}=await pool.query('SELECT a.id,a.email,a.username,(a.deletion_requested_at IS NOT NULL) AS "deletionPending" FROM accounts a JOIN sessions s ON a.id=s.account_id WHERE s.digest=$1 AND s.expires_at>now()',[cookieHash]);
    if(req.method==='POST'&&path.startsWith('/api/service/channel/')){
     if(privateSpaces.blocked(cookieHash)&&!path.endsWith('/leave'))return send(409,{error:'private_space_active'});
     const action=path.split('/').pop();
@@ -136,6 +151,12 @@ export async function serviceApi(env=process.env,allowedHosts){
      session=digest(key);visitor='guest:'+session;
     }
     const [code,result]=presence(visitor,session,action,input);return send(code,result);
+   }
+   if(req.method==='POST'&&path.startsWith('/api/service/practice/')){
+    const current=/(?:^|;\s*)sasa_practice=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie??'')?.[1];
+    const key=current??token();
+    if(!current)res.setHeader('Set-Cookie','sasa_practice='+key+'; Path=/api/service/practice; HttpOnly; SameSite=Strict');
+    const [code,result]=practice(digest(key),path.split('/').pop(),input);return send(code,result);
    }
    if(!account)return send(401,{error:'login_required'});
    if(path==='/api/service/private-room/access'){
@@ -160,9 +181,6 @@ export async function serviceApi(env=process.env,allowedHosts){
    if(path==='/api/service/private-room/leave'&&req.method==='POST'){
     privateSpaces.leave(cookieHash);return send(200,{left:true});
    }
-   if(req.method==='POST'&&path.startsWith('/api/service/practice/')){
-    const [code,result]=practice(cookieHash,path.split('/').pop(),input);return send(code,result);
-   }
    if(path==='/api/service/me/delete'&&req.method==='POST'&&input.confirm===true)return send(200,await maintainPrivacy(account.id));
    if(path==='/api/service/report'&&req.method==='POST'){
     if(!['privacy','harm','other'].includes(input.category)||typeof input.id!=='string')return send(400,{error:'invalid_report'});
@@ -182,7 +200,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     const [status,result]=await trade(path.slice('/api/service/trade/'.length),req.method,input,account.id);
     return send(status,result);
    }
-   if(req.method==='GET'&&path==='/api/service/me')return send(200,{email:account.email,deletionPending:account.deletionPending});
+   if(req.method==='GET'&&path==='/api/service/me')return send(200,{email:account.email,username:account.username,deletionPending:account.deletionPending});
    if(req.method==='POST'&&path==='/api/service/me/order-inquiry'){
     const found=await transaction(async db=>{
      const {rows:[order]}=await db.query('SELECT id FROM orders WHERE id::text=$1 AND account_id=$2 FOR UPDATE',[input.id,account.id]);

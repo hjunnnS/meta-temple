@@ -125,3 +125,12 @@ body.offering-visible:not(.in-private-room) #public-touch-stick{display:none!imp
 }
 
 @media(pointer:coarse) and (max-width:360px){.service-map-categories{grid-template-columns:repeat(2,minmax(0,1fr))}.service-map-categories>button:last-child{grid-column:1/-1}.service-map-categories button{overflow-wrap:normal;hyphens:auto}}
+
+.account-panel .password-login [hidden], .account-panel .password-login[hidden] {display:none!important}
+.account-panel .password-login form {display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.password-login label {display:grid;gap:5px}
+.password-login input {width:100%;box-sizing:border-box;font-size:16px;min-height:44px}
+.password-login small {font-size:14px;line-height:1.5}
+.password-login button {min-height:44px}
+.password-login code {display:block;overflow-wrap:anywhere;user-select:all;font-size:17px;line-height:1.6;margin:14px 0}
+.password-login [role=alert]:empty {display:none}

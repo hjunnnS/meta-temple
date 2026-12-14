@@ -1,9 +1,9 @@
 import {serviceControl} from './service-ui-controls.mjs';
-import {origin,mailbox} from './local-candidate.mjs';
-// Run against the local candidate and its test mailbox. No checkout is performed.
+import {origin} from './local-candidate.mjs';
+// Run against the local candidate. No checkout is performed.
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {readFile,readdir} from 'node:fs/promises';
+
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
 
 const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu']});
@@ -12,10 +12,12 @@ try {
   const context=await browser.newContext({locale:'ko-KR',reducedMotion:'reduce',viewport:{width:320,height:720}});
   try {
    const page=await context.newPage();
-   const email='reserve-'+randomUUID()+'@example.test';
+   const username='qa_'+randomUUID().replaceAll('-','').slice(0,18);
    const attempts=[];
    page.on('request',r=>{if(r.url().endsWith('/trade/enter'))attempts.push(r.postDataJSON());});
+   page.on('pageerror',e=>console.error(e.name));
    await page.goto(origin);
+   await page.locator('[data-locale=ko]').click();
    await page.locator('.enter-temple').click();
    await page.locator('.entry-overlay').waitFor({state:'detached'});
    await serviceControl(page,'#offering-open');
@@ -40,7 +42,7 @@ try {
    let observer,watched;
    if(label==='연등'){
     observer=await browser.newPage({locale:'ko-KR',viewport:{width:960,height:720}});
-    await observer.goto(origin);await observer.locator('.enter-temple').click();
+    await observer.goto(origin);await observer.locator("[data-locale=ko]").click();await observer.locator('.enter-temple').click();
     await observer.locator('.entry-overlay').waitFor({state:'detached'});
     await serviceControl(observer,'#offering-open');
     const reception=observer.locator('#reception-panel');
@@ -59,29 +61,17 @@ try {
    const guest=page.waitForResponse(r=>r.url().endsWith('/trade/enter'));
    await panel.getByRole('button',{name:'이 자리에 예약'}).click();
    assert.equal((await guest).status(),401);
-   const account=page.locator('dialog[open]').filter({has:page.locator('input[name=email]')});
-   const existing=new Set(await readdir(mailbox));
-   await account.locator('input').fill(email);
-   if(label==='연등'){
-    await page.route('**/api/service/login-link',r=>r.abort(),{times:1});
-    await account.locator('form button').click();await account.getByRole('status').filter({hasText:'연결 상태'}).first().waitFor();
-   }
-   await account.locator('form button').click();
-   await account.getByText('이 Mac의 시험 우편함에 로그인 링크를 보냈습니다.').waitFor();
-   let link;
-   for(const file of await readdir(mailbox)){
-    if(existing.has(file))continue;
-    const [recipient,url]=(await readFile(mailbox+'/'+file,'utf8')).split('\n');
-    if(recipient===email){link=new URL(url);break;}
-   }
-   assert.equal(link?.origin,origin);
-   const loginPage=await context.newPage();
-   await loginPage.goto(link.href);
+   const account=page.locator('dialog[open] .password-login');
+   await account.locator('[data-mode=register]').click();
+   await account.locator('[name=username]').fill(username);
+   const secret=randomUUID();
+   for(const field of ['password','repeat'])await account.locator('[name='+field+']').fill(secret);
+   await account.locator('[type=submit]').click();
+   await account.locator('code').waitFor();
+   assert.equal(attempts.length,1);
    const resumed=page.waitForResponse(r=>r.url().endsWith('/trade/enter'));
-   await loginPage.locator('[data-confirm]').click();
+   await account.locator('[data-done]').click();
    assert((await resumed).ok());
-   await loginPage.close();
-   await page.bringToFront();
    const cancel=panel.getByRole('button',{name:'예약 취소'});
    await cancel.waitFor();
    assert((await panel.innerText()).includes(selected.split(':').at(-1)));
@@ -94,7 +84,7 @@ try {
    await cancel.click();
    assert((await released).ok());
    if(observer){
-    await observer.bringToFront();await watched.getByText('빈자리').waitFor();await watched.click();
+    await observer.bringToFront();await watched.getByText('선택 가능').waitFor();await watched.click();
     assert.equal(await observer.locator('#reception-panel textarea').inputValue(),'유지할 초안');await observer.close();
    }
    console.log(label,selected,'예약 확인 및 해제');

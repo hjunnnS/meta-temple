@@ -75,9 +75,8 @@ export function bowPractice(scene:Scene,position:Vector3,faceAltar:()=>void,pose
  function failed(error:unknown){
   if(error instanceof Error&&['401','409'].includes(error.message)){
    cancel();
-   if(error.message==='401')window.dispatchEvent(new Event('sasa:practice-login'));
   }
-  status.textContent=t(error instanceof Error&&error.message==='401'?'계정 메뉴에서 먼저 로그인하세요.':'다시 시도해 주세요.');
+  status.textContent=t('다시 시도해 주세요.');
  }
  button.onclick=async()=>{
   if(!visible)return;
