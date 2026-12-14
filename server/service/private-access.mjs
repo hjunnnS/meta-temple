@@ -1,5 +1,5 @@
 export const privateRoomOffer=Object.freeze({id:'private-room-local-test',revision:1,priceKrw:0,testOnly:true,duration:null});
-export async function ownsPrivateRoom(db,account){return (await db.query("SELECT 1 FROM private_room_orders WHERE account_id=$1 AND status='paid' LIMIT 1",[account])).rowCount>0;}
+export async function ownsPrivateRoom(db,account){return (await db.query("SELECT 1 FROM private_room_orders WHERE account_id=$1 AND status='paid' UNION ALL SELECT 1 FROM accounts WHERE id=$1 AND username IS NOT NULL AND deletion_requested_at IS NULL LIMIT 1",[account])).rowCount>0;}
 export async function privateAccess(db,account,method,input){
  const {rows:[owner]}=await db.query('SELECT deletion_requested_at FROM accounts WHERE id=$1 FOR UPDATE',[account]);
  if(!owner||owner.deletion_requested_at)return [409,{error:'account_deletion_pending'}];

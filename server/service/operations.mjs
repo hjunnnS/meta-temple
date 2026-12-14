@@ -21,7 +21,7 @@ export async function maintainPrivacy(requester){
    await db.query("UPDATE reservations SET inscription='{}',released_at=COALESCE(released_at,now()) WHERE account_id=$1",[id]);
    await db.query('UPDATE installations SET hidden=true,text_deleted=true WHERE account_id=$1',[id]);
    await db.query("UPDATE staff_audit SET reason='계정 삭제' WHERE actor=$1 OR target IN(SELECT id::text FROM orders WHERE account_id=$1 UNION ALL SELECT id::text FROM installations WHERE account_id=$1)",[id]);
-   await db.query('UPDATE accounts SET email=NULL,auth_identity=NULL,erased_at=now() WHERE id=$1',[id]);
+   await db.query('UPDATE accounts SET email=NULL,auth_identity=NULL,username=NULL,password_hash=NULL,recovery_hash=NULL,erased_at=now() WHERE id=$1',[id]);
   }
   const {rows:due}=await db.query("SELECT id FROM accounts WHERE erased_at<=now()-interval '30 days' FOR UPDATE");
   for(const {id} of due){
@@ -30,7 +30,7 @@ export async function maintainPrivacy(requester){
    const targets='SELECT id::text FROM orders WHERE account_id=$1 UNION ALL SELECT id::text FROM installations WHERE account_id=$1 UNION ALL SELECT id::text FROM reservations WHERE account_id=$1';
    await db.query('DELETE FROM staff_audit WHERE actor=$1 OR target IN('+targets+')',[id]);
    await db.query('DELETE FROM operation_alerts WHERE target IN('+targets+')',[id]);
-   for(const table of ['events','installations','test_receipts','orders','reservations'])await db.query('DELETE FROM '+table+' WHERE account_id=$1',[id]);
+   for(const table of ['events','installations','test_receipts','yeonhwa_entries','orders','reservations'])await db.query('DELETE FROM '+table+' WHERE account_id=$1',[id]);
    await db.query('DELETE FROM accounts WHERE id=$1',[id]);
   }
   return {waiting:!!requester&&!ready.some(a=>a.id===requester)};

@@ -26,7 +26,6 @@ export function serviceUI(canvas:HTMLCanvasElement,go:(view:string)=>void,closeO
  action(practice,'practice-bow','참배 시작',()=>{practice.close();closeOffering();options.practice('bow');});
  action(practice,'practice-meditate','명상하기',()=>{practice.close();closeOffering();options.practice('meditation');});
  action(practice,'practice-108','108배 시작',()=>{practice.close();closeOffering();options.practice('108');});
- const loginNote=document.createElement('p');loginNote.className='note';loginNote.textContent=t('108배는 로그인 후 시작합니다.');practice.append(loginNote);
  const destinationNote=document.createElement('p');destinationNote.id='practice-destination';destinationNote.className='practice-note';practice.insertBefore(destinationNote,intro);
  function openPractice(){const place=t(options.practiceLocation?.()??'대웅전');destinationNote.textContent=t('선택하면 {place} 수행 자리에서 시작합니다.').replace('{place}',place);for(const[id,key]of [['practice-bow','{place}에서 참배하기'],['practice-meditate','{place}에서 명상하기'],['practice-108','{place}에서 108배 시작']])document.getElementById(id)!.textContent=t(key).replace('{place}',place);open(practice);}
  action(menu,'menu-map','사찰 지도',()=>showMap());action(menu,'schedule-open','오늘의 일정',()=>{menu.close();options.schedule?.();});
@@ -57,7 +56,7 @@ export function serviceUI(canvas:HTMLCanvasElement,go:(view:string)=>void,closeO
  const viewsOpen=action(settings,'private-views-open','공간 둘러보기',()=>{settings.close();open(privateViews);});viewsOpen.className='private-only';
  for(const b of privateViews.querySelectorAll('button[data-room-view]'))b.addEventListener('click',()=>{privateViews.close();canvas.focus();});
  window.addEventListener('sasa:space',event=>{if((event as CustomEvent).detail==='public'&&privateViews.open)privateViews.close();});
- window.addEventListener('sasa:reservation-login',()=>{accountReturn='offer';});window.addEventListener('sasa:practice-login',()=>{accountReturn='practice';});
+ window.addEventListener('sasa:reservation-login',()=>{accountReturn='offer';});
  const accountPanel=document.querySelector('#account-title')?.closest('dialog');accountPanel?.classList.add('account-panel');
  for(const panel of [spaces,appearance,practice,menu,review,stop])panel.addEventListener('close',()=>{if(document.querySelector('dialog[open]')||document.activeElement===canvas)return;if(lastControl?.isConnected&&lastControl.getClientRects().length)lastControl.focus();else canvas.focus();});
  accountPanel?.addEventListener('close',()=>{if(!document.querySelector('dialog[open]')){const reserve=[...reception.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent===t('이 자리에 예약'));if(reserve?.isConnected&&reserve.getClientRects().length)reserve.focus();else canvas.focus();}});

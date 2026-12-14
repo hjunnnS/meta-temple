@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 
-// Temporary practice state is scoped to the authenticated session.
+// Temporary practice state is scoped to the browser practice cookie.
 export function bowPractice(clock=Date.now){
  const active=new Map();
  return (session,action,input)=>{
