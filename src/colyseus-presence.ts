@@ -8,25 +8,27 @@ import {t} from './locales';
 export const colyseusEndpoint=import.meta.env?.VITE_COLYSEUS_URL?.trim()||trialColyseusEndpoint;
 
 /** Transport only: keep the existing visitor meshes, animation and interpolation. */
+export function presenceUrl(endpoint:string,path:string){
+ return new URL(path,location.hostname.endsWith('.trycloudflare.com')?location.origin:endpoint);
+}
+
 export function connectColyseus(endpoint:string,pose:()=>Motion,channel:HTMLSelectElement,receive:(snapshot:Snapshot)=>void,clear:()=>void,box:HTMLElement){
- // The direct temporary link remains usable if the tunnel gets a new hostname.
- if(location.hostname.endsWith('.trycloudflare.com'))endpoint=location.origin;
- const client=new Client(endpoint);let room:Room|undefined,epoch=0,sequence=0,paused=false,disposed=false,timer=0,sendTimer=0,pending:AbortController|undefined;
+ const client=new Client(presenceUrl(endpoint,'/').origin);let room:Room|undefined,epoch=0,sequence=0,paused=false,disposed=false,timer=0,sendTimer=0,pending:AbortController|undefined;
  let retryDelay=650,networkOffline=!navigator.onLine,background=document.hidden;let wakeSend:(()=>void)|undefined;
  const empty=()=>{clear();box.dataset.self='';box.dataset.count=paused?'0':'1';box.dataset.peers='[]';window.dispatchEvent(new CustomEvent('sasa:population',{detail:{count:paused?0:1,channelId:channel.value}}));};
- const status=(full=false)=>{empty();box.textContent=t(full?'만석입니다. 다른 채널을 선택하세요.':'방문자 연결 재시도 중');};
+ const status=(full=false)=>{box.dataset.full=String(full);empty();box.textContent=t(full?'만석입니다. 다른 채널을 선택하세요.':'방문자 연결 재시도 중');};
  const stop=()=>{epoch++;clearTimeout(timer);clearTimeout(sendTimer);pending?.abort();wakeSend=undefined;const previous=room;room=undefined;sequence=0;if(!previous)return;const leaving=previous.leave(true).catch(()=>{});return Promise.race([leaving,new Promise<void>(resolve=>setTimeout(resolve,1500))]).finally(()=>{if(previous.connection.isOpen)previous.connection.close();});};
  async function join(generation:number){
   if(disposed||paused||networkOffline||background||generation!==epoch)return;
   pending=new AbortController();
   try{
-   const response=await fetch(new URL('/presence/join',endpoint),{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',cache:'no-store',signal:AbortSignal.any([pending.signal,AbortSignal.timeout(8000)]),body:JSON.stringify({...pose(),channel:Number(channel.value),layoutVersion:layoutDraft.version})});
+   const response=await fetch(presenceUrl(endpoint,'/presence/join'),{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',cache:'no-store',signal:AbortSignal.any([pending.signal,AbortSignal.timeout(8000)]),body:JSON.stringify({...pose(),channel:Number(channel.value),layoutVersion:layoutDraft.version})});
    if(!response.ok){const failure=await response.json().catch(()=>({}));throw Error(failure.error==='channel_full'?'full':'join');}
    const seat=await response.json();if(disposed||paused||networkOffline||background||generation!==epoch)return;
    let late=false;const connecting=client.consumeSeatReservation(seat);void connecting.then(r=>{if(late||disposed||paused||generation!==epoch)void r.leave();},()=>{});let timeout:ReturnType<typeof setTimeout>|undefined;
    const connected=await Promise.race([connecting,new Promise<never>((_resolve,reject)=>{timeout=setTimeout(()=>{late=true;reject(Error('timeout'));},8000);})]).finally(()=>clearTimeout(timeout));
    if(late||disposed||paused||generation!==epoch){await connected.leave();return;}
-   room=connected;box.dataset.transport='colyseus';retryDelay=650;
+   room=connected;delete box.dataset.full;box.dataset.transport='colyseus';retryDelay=650;
    let receivedSignature='';
    connected.onMessage('snapshot',(snapshot:Snapshot)=>{if(room!==connected||generation!==epoch)return;const signature=JSON.stringify(snapshot);if(signature===receivedSignature)return;receivedSignature=signature;try{receive(snapshot);}catch{void restart();}});
    connected.onError(()=>{if(room===connected)void restart();});
@@ -39,7 +41,7 @@ export function connectColyseus(endpoint:string,pose:()=>Motion,channel:HTMLSele
    status(error instanceof Error&&error.message==='full');timer=window.setTimeout(()=>void join(generation),retryDelay);retryDelay=Math.min(5000,retryDelay*2);
   }
  }
- async function restart(){const leaving=stop(),generation=epoch;empty();await leaving;if(!paused&&!disposed&&!background&&generation===epoch)void join(generation);}
+ async function restart(){const leaving=stop(),generation=epoch;delete box.dataset.full;empty();await leaving;if(!paused&&!disposed&&!background&&generation===epoch)void join(generation);}
  const relocate=()=>void restart();
  const visibility=()=>{background=document.hidden;if(background)hide();else if(!paused&&!networkOffline)void restart();};
  const input=()=>wakeSend?.();

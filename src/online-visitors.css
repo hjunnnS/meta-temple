@@ -9,4 +9,6 @@ body.in-private-room #online-visitors{display:none!important}
 .service-ui #online-visitors{position:relative;display:block;padding:0;pointer-events:auto}
 #online-visitors summary{display:flex;align-items:center;gap:6px;padding:5px 9px;cursor:pointer;list-style:none;min-height:32px;box-sizing:border-box}
 #online-visitors summary::-webkit-details-marker{display:none}
-#online-visitors p{position:absolute;left:0;top:calc(100% + 5px);width:min(230px,calc(100vw - 145px));margin:0;padding:10px 12px;z-index:30;border-radius:8px;background:#223e34;color:#fff7e1}
+#online-visitors>div{position:absolute;left:0;top:calc(100% + 5px);width:min(230px,calc(100vw - 145px));margin:0;padding:10px 12px;z-index:30;border-radius:8px;background:#223e34;color:#fff7e1}
+#online-visitors p{margin:0}
+#online-visitors button{margin-top:7px;min-height:44px;padding:0 10px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit}

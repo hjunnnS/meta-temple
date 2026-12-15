@@ -3,6 +3,7 @@ import {hallOfferingZones} from './hall-offering-slots';
 import {personalGates} from './personal-gates.ts';
 import{coinCamera}from'./coin-camera';
 import {onlineVisitors} from './online-visitors';
+import {visitChannelPicker} from './visit-channel-picker';
 import {mobileDevice,initialQuality as preferredQuality} from './mobile-profile';
 import {mobileViewport} from './touch-controls';
 import {practiceExperience} from './practice-experience';
@@ -332,19 +333,35 @@ if(import.meta.env.MODE==='review'){
 if(import.meta.env.MODE==='service'){
  const account=setupAccount();privateSpace.setLogin(resume=>account.login(resume));
  const channel=document.createElement('select'),channelLabel=document.createElement('label'),visitors=document.createElement('p');
- channelLabel.textContent=t('방문 채널')+' ';for(const n of [1,2,3])channel.add(new Option(locale==='ko'?n+'채널':String(n),String(n)));
+ channelLabel.textContent=t('방문 채널')+' ';
  channelLabel.append(channel);settingsPanel.append(channelLabel,visitors);
- const disposeOnlineVisitors=onlineVisitors(visitors);app.scene.onDisposeObservable.addOnce(disposeOnlineVisitors);
+ const disposeChannelPicker=visitChannelPicker(settingsPanel,channel);
+ const disposeOnlineVisitors=onlineVisitors(visitors,()=>{
+  if(!document.querySelector('dialog[open]'))settingsPanel.showModal();
+  channel.focus();
+ });
+ app.scene.onDisposeObservable.addOnce(()=>{disposeChannelPicker();disposeOnlineVisitors();});
  reviewPresence(app.scene,()=>app.visitorPose,visitors,channel);
  window.addEventListener('sasa:select',e=>app.selectOffering((e as CustomEvent<string|null>).detail));
  let lastSnapshot='';
- const syncServiceSlots=watchPublic(async signal=>Promise.all([...offeringZones,...hallOfferingZones].map(async zone=>{
-  try{
-   const res=await fetch('/api/service/temples/sample:sasa/zones/'+zone+'/slots',{signal,cache:'no-store'});
-   if(!res.ok)throw Error();
-   return parseReviewSlots(await res.json(),zone,true);
-  }catch(error){if(signal.aborted)throw error;return [];}
- })),zones=>{
+ let lastRevision='';
+ const syncServiceSlots=watchPublic(async signal=>{
+  const res=await fetch('/api/service/temples/sample:sasa/slots/revision',{signal,cache:'no-store'});
+  if(!res.ok)throw Error();
+  const {revision}=await res.json() as {revision:string};
+  if(revision===lastRevision)return;
+  const zones=await Promise.all([...offeringZones,...hallOfferingZones].map(async zone=>{
+   try{
+    const result=await fetch('/api/service/temples/sample:sasa/zones/'+zone+'/slots',{signal,cache:'no-store'});
+    if(!result.ok)throw Error();
+    return parseReviewSlots(await result.json(),zone,true);
+   }catch(error){if(signal.aborted)throw error;return [];}
+  }));
+  return {zones,revision:zones.every(zone=>zone.length)?revision:''};
+ },data=>{
+  if(!data)return;
+  const {zones,revision}=data;
+  lastRevision=revision;
   const slots=zones.flat(),snapshot=JSON.stringify(slots.map(s=>[s.id,s.installationId,s.owned,s.reserved,s.name,s.text]));
   const map=receptionPanel.querySelector('.offering-slot-map');
   if(map instanceof HTMLElement){
@@ -354,11 +371,12 @@ if(import.meta.env.MODE==='service'){
   }
   if(snapshot!==lastSnapshot){app.applyReviewSlots(slots);lastSnapshot=snapshot;renderOfferingDetail();}
  },()=>{
+  lastRevision='';
   receptionPanel.querySelector('.offering-slot-map')?.dispatchEvent(new Event('sasa:slots-unavailable'));
   if(lastSnapshot){app.applyReviewSlots([]);lastSnapshot='';renderOfferingDetail();}
  });
- window.addEventListener('sasa:installations',syncServiceSlots);
- window.addEventListener('sasa:account',()=>{app.applyReviewSlots([]);lastSnapshot='';renderOfferingDetail();void syncServiceSlots();});
+ window.addEventListener('sasa:installations',()=>{lastRevision='';void syncServiceSlots();});
+ window.addEventListener('sasa:account',()=>{lastRevision='';app.applyReviewSlots([]);lastSnapshot='';renderOfferingDetail();void syncServiceSlots();});
 
  const help=document.createElement('aside');help.id='visit-guide';help.hidden=true;
  const hint=document.createElement('span'),skip=document.createElement('button');

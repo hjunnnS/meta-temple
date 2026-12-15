@@ -36,6 +36,25 @@ export async function serviceApi(env=process.env,allowedHosts){
  const temporaryEmail=localPreviewEmail(env,external);
  await migrate();
  const presence=channels(),practice=bowPractice(),privateSpaces=privatePresence();
+ let slotRevision,revisionUntil=0,revisionPending;
+ function readSlotRevision(){
+  if(Date.now()<revisionUntil)return Promise.resolve(slotRevision);
+  if(!revisionPending)revisionPending=pool.query(`
+   SELECT md5(COALESCE(string_agg(change, '|' ORDER BY change), '')) AS revision FROM (
+    SELECT 'i:'||i.id||':'||i.xmin::text||':'||o.xmin::text AS change
+    FROM installations i JOIN orders o ON o.id=i.order_id
+    WHERE i.removed_at IS NULL AND i.starts_at<=now() AND i.ends_at>now()
+    UNION ALL
+    SELECT 'r:'||id||':'||xmin::text FROM reservations
+    WHERE released_at IS NULL AND (payment_lock OR expires_at>now())
+   ) active`).then(({rows:[row]})=>{
+    slotRevision=layoutDraft.version+':'+row.revision;
+    revisionUntil=Date.now()+750;
+    return slotRevision;
+   }).finally(()=>{revisionPending=undefined;});
+  return revisionPending;
+ }
+
  return async(req,res,next)=>{
   const path=new URL(req.url,'http://localhost').pathname;
   if(!path.startsWith('/api/service/'))return next();
@@ -157,6 +176,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     const {rows:[item]}=await pool.query('SELECT kind,name,text FROM public_offerings WHERE id::text=$1',[shared]);
     return item?send(200,item):send(404,{error:'unavailable'});
    }
+   if(req.method==='GET'&&path==='/api/service/temples/sample:sasa/slots/revision')return send(200,{revision:await readSlotRevision()});
    const zone=path.match(/^\/api\/service\/temples\/sample:sasa\/zones\/(Z\d+)\/slots$/)?.[1];
    if(req.method==='GET'&&[...offeringZones,...hallOfferingZones].includes(zone)){
     const {rows}=await pool.query(`SELECT s.id AS "slotId",ARRAY[s.x,s.y,s.z] AS position,s.rotation_y AS "rotationY",s.kind AS accepts,i.id AS "installationId",COALESCE(i.account_id=(SELECT ss.account_id FROM sessions ss JOIN accounts a ON a.id=ss.account_id WHERE ss.digest=$2 AND ss.expires_at>now() AND (a.login_email IS NULL OR a.email_verified_at IS NOT NULL)),false) AS owned,
@@ -165,6 +185,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     return send(200,{schemaVersion:1,layoutVersion:layoutDraft.version,templeId:'sample:sasa',zoneId:zone,coordinateSystem:{units:'metre',up:'+Y',north:'+Z',rotation:'radian'},slots:rows});
    }
    const {rows:[account]}=await pool.query('SELECT a.id,COALESCE(a.login_email,a.email) AS email,CASE WHEN a.login_email IS NULL THEN a.username END AS username,(a.deletion_requested_at IS NOT NULL) AS "deletionPending" FROM accounts a JOIN sessions s ON a.id=s.account_id WHERE s.digest=$1 AND s.expires_at>now() AND (a.login_email IS NULL OR a.email_verified_at IS NOT NULL)',[cookieHash]);
+   if(req.method==='GET'&&path==='/api/service/channel/list')return send(200,presence.directory());
    if(req.method==='POST'&&path.startsWith('/api/service/channel/')){
     if(privateSpaces.blocked(cookieHash)&&!path.endsWith('/leave'))return send(409,{error:'private_space_active'});
     const action=path.split('/').pop();

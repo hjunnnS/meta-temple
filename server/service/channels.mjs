@@ -1,6 +1,7 @@
 import {validTemplePose} from '../../src/prayer-halls.ts';
 import {validFace} from '../../src/face-types.ts';
 import {randomUUID} from 'node:crypto';
+import policy from '../colyseus/channel-policy.json' with {type:'json'};
 import {zones,layoutDraft} from '../../src/contracts.ts';
 
 function zoneAt([x,,z]){
@@ -8,15 +9,27 @@ function zoneAt([x,,z]){
 }
 export function channels(clock=Date.now){
  const members=new Map();
- return (account,session,action,input)=>{
-  const now=clock();
+ function expire(now){
   for(const [id,v] of members)if(now-v.seen>20000)members.delete(id);
+ }
+ function directory(){
+  expire(clock());
+  const counts=new Map();
+  for(const {channel} of members.values())counts.set(channel,(counts.get(channel)??0)+1);
+  return {capacity:policy.capacity,channels:Array.from({length:policy.channels},(_,index)=>{
+   const id=index+1,count=counts.get(id)??0;
+   return {id,count,full:count>=policy.capacity};
+  })};
+ }
+ function presence(account,session,action,input){
+  const now=clock();
+  expire(now);
   let v=members.get(account);
   if(action==='logout'){if(v?.session===session)members.delete(account);return [200,{}];}
   if(action==='join'){
-   if(![1,2,3].includes(input.channel))return [400,{}];
+   if(!Number.isInteger(input.channel)||input.channel<1||input.channel>policy.channels)return [400,{}];
    const count=[...members.values()].filter(m=>m!==v&&m.channel===input.channel).length;
-   if(count>=20)return [409,{error:'full'}];
+   if(count>=policy.capacity)return [409,{error:'full',suggestedChannel:directory().channels.find(item=>!item.full)?.id??null}];
    if(!v||v.session!==session||v.channel!==input.channel){
     v={session,channel:input.channel,id:randomUUID(),seen:now,moved:now,sequence:0,position:[0,.245,-65],yaw:0,animation:'idle',face:"human",wearingRobe:false};members.set(account,v);
    }
@@ -34,5 +47,6 @@ export function channels(clock=Date.now){
   const peers=[...members.values()].filter(m=>m.channel===v.channel);
   const participants=peers.filter(m=>m!==v&&zoneAt(m.position)===zoneAt(v.position)).map(m=>({sessionId:m.id,position:m.position,yaw:m.yaw,animation:m.animation,bellProgress:m.bellProgress,bellHit:m.bellHit,drinkLift:m.drinkLift,beverage:m.beverage,meditating:m.meditating??false,bowProgress:m.bowProgress,face:m.face,wearingRobe:m.wearingRobe,sequence:m.sequence}));
   return [200,{schemaVersion:1,layoutVersion:layoutDraft.version,channelId:String(v.channel),self:v.id,count:peers.length,participants}];
- };
+ }
+ return Object.assign(presence,{directory});
 }

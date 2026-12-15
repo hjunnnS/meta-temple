@@ -1,4 +1,5 @@
-export const CONTRACT={schemaVersion:1,layoutVersion:'layout-web-015',capacity:20,channels:3,ttlMs:30000,bounds:{west:-60,east:98,south:-81,north:118}};
+import channelPolicy from './channel-policy.json' with {type:'json'};
+export const CONTRACT={schemaVersion:1,layoutVersion:'layout-web-015',...channelPolicy,ttlMs:30000,bounds:{west:-60,east:98,south:-81,north:118}};
 const FACES=['human','rat','ox','tiger','rabbit','dragon','snake','horse','sheep','monkey','rooster','dog','pig'];
 export function motion(value){
  const p=value?.position,b=CONTRACT.bounds;if(!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)||p[0]<b.west||p[0]>b.east||p[2]<b.south||p[2]>b.north||p[1]<-1||p[1]>5||!Number.isFinite(value.yaw)||!['idle','walk','worship','sit','bell'].includes(value.animation))return null;

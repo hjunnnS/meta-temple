@@ -13,7 +13,7 @@ try{
  await until(async()=>{try{return(await fetch(base+'/healthz')).ok;}catch{return false;}});
  await test('validation rejects invalid motion and channel/layout/origin; no transaction APIs',async()=>{
   assert.equal(motion({...pose,position:[Infinity,0,0]}),null);assert.equal(motion({...pose,bowProgress:2}),null);
-  assert.equal((await reserve(4)).status,400);assert.equal((await reserve(3,{layoutVersion:'wrong'})).status,409);
+  assert.equal((await reserve(CONTRACT.channels+1)).status,400);assert.equal((await reserve(3,{layoutVersion:'wrong'})).status,409);
   assert.equal((await reserve(3,{face:'invalid'})).status,400);
   assert.equal((await fetch(base+'/presence/join',{method:'POST',headers:{Origin:'https://unrelated.example'}})).status,403);
   assert.equal((await fetch(base+'/api/service/trade/checkout',{method:'POST'})).status,404);
@@ -32,9 +32,29 @@ try{
   await c.leave();await until(()=>a.snapshot.count===2);const other=await join(2);await until(()=>other.snapshot?.count===1);assert.equal(other.snapshot.participants.length,0);await other.leave();
   const back=await join();await until(()=>a.snapshot.count===3);assert.notEqual(back.sessionId,c.sessionId);await back.leave();await a.leave();await b.leave();
  });
- await test('one fixed room per channel, capacity20 and 21st denied; releases seats on leave',async()=>{
-  const clients=[];for(let i=0;i<20;i++)clients.push(await join(1));await until(()=>clients[0].snapshot?.count===20);
-  assert.equal(new Set(clients.map(r=>r.roomId)).size,1);assert.equal((await reserve(1)).status,409);
-  await clients.pop().leave();await until(()=>clients[0].snapshot.count===19);const replacement=await join(1);await until(()=>replacement.snapshot?.count===20);await replacement.leave();await Promise.all(clients.map(r=>r.leave()));
+ await test('50 seats per channel, last-seat race, full response and room isolation',async()=>{
+  const channel=10,clients=[];
+  for(let i=1;i<CONTRACT.capacity;i++)clients.push(await join(channel));
+  const attempts=await Promise.all([reserve(channel),reserve(channel),reserve(channel)]);
+  assert.deepEqual(attempts.map(response=>response.status).sort(),[200,409,409]);
+  const accepted=attempts.find(response=>response.ok);
+  const last=await new Client(base).consumeSeatReservation(await accepted.json());
+  last.onMessage('snapshot',()=>{});rooms.push(last);
+  for(const response of attempts.filter(response=>!response.ok))
+   assert.deepEqual(await response.json(),{error:'channel_full',suggestedChannel:1});
+  await until(()=>clients[0].snapshot?.count===50);
+  const result=await (await fetch(base+'/presence/channels')).json();
+  assert.equal(result.capacity,50);
+  assert.equal(result.channels.length,10);
+  assert.deepEqual(result.channels[9],{id:channel,count:50,full:true});
+  assert.equal(new Set([...clients,last].map(room=>room.roomId)).size,1);
+  const other=await join(1);
+  await until(()=>other.snapshot?.count===1);
+  assert.notEqual(other.roomId,last.roomId);
+  await last.leave();
+  await until(()=>clients[0].snapshot?.count===49);
+  const replacement=await join(channel);
+  await until(()=>replacement.snapshot?.count===50);
+  await Promise.all([...clients,replacement,other].map(room=>room.leave()));
  });
 }finally{for(const r of rooms)r.connection?.close();child.kill('SIGTERM');await Promise.race([new Promise(resolve=>child.once('exit',resolve)),delay(3000)]);if(child.exitCode===null)child.kill('SIGKILL');}

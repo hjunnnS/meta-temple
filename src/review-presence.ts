@@ -47,7 +47,7 @@ export function reviewPresence(scene:Scene,pose:()=>Motion,box:HTMLElement,chann
     remote.target.set(...peer.position as [number,number,number]);}
   }
   window.dispatchEvent(new CustomEvent('sasa:population',{detail:{count:s.count??1+s.participants.length,channelId:s.channelId}}));
-  box.dataset.self=s.self;box.dataset.count=String(s.count??1+avatars.size);box.dataset.peers=JSON.stringify(s.participants.map(p=>p.sessionId));
+  delete box.dataset.full;box.dataset.self=s.self;box.dataset.count=String(s.count??1+avatars.size);box.dataset.peers=JSON.stringify(s.participants.map(p=>p.sessionId));
   box.textContent=t('같은 공간 방문자')+' '+(s.count??1+avatars.size)+(locale==='ko'?'명':'');
  }
  scene.onBeforeRenderObservable.add(()=>{
@@ -89,8 +89,12 @@ export function reviewPresence(scene:Scene,pose:()=>Motion,box:HTMLElement,chann
     if(problem.error==='private_space_active'){
      session=null;sequence=0;clearSnapshot();box.textContent='이전 접속을 정리하고 있습니다.';return;
     }
-    epoch++;session=null;clearSnapshot();
-    box.textContent=t('만석입니다. 다른 채널을 선택하세요.');return;
+    session=null;clearSnapshot();
+    if(problem.error==='full'){
+     box.dataset.full='true';
+     box.textContent=t('만석입니다. 다른 채널을 선택하세요.');return;
+    }
+    throw Error('세션 연결 실패');
    }
    if(response.status===401||response.status===410){session=null;sequence=0;}
    if(!response.ok)throw Error('세션 연결 실패');
@@ -124,7 +128,7 @@ export function reviewPresence(scene:Scene,pose:()=>Motion,box:HTMLElement,chann
   if(paused)return;const generation=++epoch;clearTimeout(timer);pending?.abort();const old=session;session=null;sequence=0;for(const id of avatars.keys())clearPeer(id);
   relocation=relocation.then(async()=>{
    if(old)try{if(channel)await fetch('/api/service/channel/leave',{method:'POST',headers:{'Content-Type':'application/json',...(old.key?{Authorization:'Bearer '+old.key}:{})},body:JSON.stringify({self:old.id}),signal:AbortSignal.timeout(3000)});else await fetch('/api/review/sessions/'+old.id,{method:'DELETE',headers:{Authorization:'Bearer '+old.key},signal:AbortSignal.timeout(3000)});}catch{/* Join still revalidates the session. */}
-   if(generation===epoch&&!paused)void sync(generation);
+   if(generation===epoch&&!paused){delete box.dataset.full;void sync(generation);}
   });
  };
  window.addEventListener('sasa:relocate',restart);

@@ -1313,7 +1313,7 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
   }
   const layout=new Map(canopyLanternSlots(count).map(slot=>[slot.id,slot]));
   for(const slot of reviewSlots.values()){
-   if(slot.accepts==='lantern'&&slot.id.startsWith('sample:Z02:')&&(Number(slot.id.slice(-4))<count||slot.owned))layout.set(slot.id,slot);
+   if(slot.accepts==='lantern'&&slot.id.startsWith('sample:Z02:')&&(Number(slot.id.slice(-4))<count||slot.owned||!!slot.installationId))layout.set(slot.id,slot);
   }
   const slots=[...layout.values()].map(slot=>({...slot,position:lanternDisplayPosition(slot.position)}));
   const buckets=Array.from({length:15},()=>({matrices:[] as Matrix[],ids:[] as string[]}));
