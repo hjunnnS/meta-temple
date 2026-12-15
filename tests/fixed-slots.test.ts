@@ -1,3 +1,4 @@
+import {hallOfferingSlots,hallOfferingZones} from '../src/hall-offering-slots.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixedSlots,offeringZones} from '../src/contracts.ts';
@@ -28,4 +29,16 @@ test('owned sample highlights cover every product and only installed slots',()=>
  assert.equal(owned.length,7);
  assert.equal(new Set(owned.map(s=>s.accepts)).size,5);
  assert.ok(owned.every(s=>s.installationId&&rows.some(other=>other.accepts===s.accepts&&!other.owned&&other.installationId)));
+});
+
+test('live refresh recognizes both main hall offering zones without changing review fixtures',()=>{
+ for(const zone of hallOfferingZones){
+  const slots=hallOfferingSlots().filter(slot=>slot.zoneId===zone);
+  const data={...zoneLayout('Z03'),zoneId:zone,slots:slots.map(slot=>({
+   slotId:slot.id,position:slot.position,rotationY:slot.rotationY,accepts:slot.accepts,
+   owned:false,installationId:null,status:'free'
+  }))};
+  assert.deepEqual(parseReviewSlots(data,zone,true).map(slot=>slot.id),slots.map(slot=>slot.id));
+  assert.throws(()=>parseReviewSlots(data,zone));
+ }
 });

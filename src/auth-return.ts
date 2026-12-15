@@ -3,6 +3,7 @@ import {preferredLocale,selectLocale,t,translateMarkup} from './locales';
 import {firebaseLogin} from './firebase-login';
 
 const link=location.href;
+const verification=new URLSearchParams(location.hash.slice(1)).get('verify-email');
 history.replaceState(null,'',location.pathname);
 await selectLocale(preferredLocale());
 translateMarkup(document.querySelector('main')!);
@@ -36,4 +37,23 @@ async function initialize(){
  }
 }catch{status.textContent=t('연결 상태를 확인해 주세요.');confirm.hidden=false;confirm.textContent=t('다시 시도해 주세요.');confirm.onclick=initialize;}
 }
-await initialize();
+if(verification){
+ status.textContent=t('메일 주소를 확인하려면 이메일 인증 버튼을 눌러 주세요.');
+ confirm.textContent=t('이메일 인증');
+ confirm.hidden=false;
+ confirm.onclick=async()=>{
+  confirm.disabled=true;
+  try{
+   const response=await fetch('/api/service/auth/email-verify',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:verification})
+   });
+   if(response.ok){
+    status.textContent=t('이메일 인증을 마쳤어요. 사찰 탭으로 돌아가 인증 완료 확인을 눌러 주세요.');
+    confirm.hidden=true;
+   }else{
+    status.textContent=response.status===409?expired:t('연결 상태를 확인해 주세요.');
+    confirm.disabled=response.status===409;
+   }
+  }catch{status.textContent=t('연결 상태를 확인해 주세요.');confirm.disabled=false;}
+ };
+}else await initialize();

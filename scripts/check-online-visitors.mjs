@@ -5,7 +5,7 @@ import {enterTrial,exposeScene,go} from './trial-helpers.mjs';
 const out=process.env.ONLINE_EVIDENCE??'evidence/online-visitors/local';await mkdir(out,{recursive:true});
 const browsers=[],contexts=[],pages=[],errors=[];
 const badge=p=>p.locator('#online-visitors');
-async function count(p,n){await p.bringToFront();await p.waitForFunction(n=>document.querySelector('#online-visitors')?.textContent===n+'명 접속 중',n,{timeout:20000});}
+async function count(p,n){await p.bringToFront();await p.waitForFunction(n=>document.querySelector('#online-visitors summary span')?.textContent===n+'명 접속 중',n,{timeout:20000});}
 async function layout(p){const boxes=await p.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom};};return{badge:rect('#online-visitors'),brand:rect('.brand'),menu:rect('#menu-open'),width:innerWidth};});assert(boxes.badge.x>=0&&boxes.badge.right<=boxes.width);assert(boxes.badge.x>=boxes.brand.right);assert(boxes.badge.right<=boxes.menu.x);return boxes;}
 try{
  for(let i=0;i<3;i++){

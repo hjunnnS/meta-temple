@@ -1,9 +1,10 @@
+import {fixtureSeatMap} from './fixture-seat-map';
 import {readYeonhwa,showTrialCharge,WalletError,yeonhwaAmount} from './yeonhwa-wallet';
 import {inscriptionError,inscriptionLimits} from './inscription.ts';
 import {locale,t,translateMarkup} from './locales';
 import type {Offering} from './reception.ts';
 import {lanternMap,type MapSlot} from './lantern-map';
-const spot=(id:string)=>id.split(':').at(-1)??id;
+const spot=(id:string)=>id.startsWith('sample:Z09:')?id.split(':').slice(3).join(':'):id.split(':').at(-1)??id;
 interface Offer {id:string;kind:string;days:number;priceKrw:number|null;priceYeonhwa:number|null}
 const zones:Record<Offering,string>={lantern:'Z02',votive:'Z07',memorial:'Z06',plaque:'Z08',candle:'Z03'};
 async function service(path:string,body?:object){
@@ -17,6 +18,15 @@ async function service(path:string,body?:object){
 export async function displayOffers(section:HTMLElement,kind:Offering,initialSlot?:string){
  const note=document.createElement('p'),controls=document.createElement('div');note.setAttribute('role','status');controls.className='offer-controls';section.append(note,controls);section.dataset.kind=kind;
  const stage=(value:string)=>{section.dataset.stage=value;window.dispatchEvent(new Event('sasa:offer-stage'));};
+ let zone=initialSlot?.match(/^sample:(Z09|Z10):/)?.[1]??zones[kind];
+ let backToDraft:(()=>Promise<void>)|undefined;
+ section.addEventListener('sasa:offer-back',event=>{
+  if(section.dataset.stage!=='confirm'||!backToDraft)return;
+  event.preventDefault();
+  const restore=backToDraft;
+  backToDraft=undefined;
+  void restore().catch(error=>{backToDraft=restore;note.textContent=(error as Error).message;});
+ });
  let catalogue:Offer[]=[];const checkoutOrders=new Set<string>();
  function terms(selected:Offer,preferred?:string,draft?:FormData){const choices=document.createElement('div');choices.className='offer-terms';const label=document.createElement('h3');label.textContent=t('기간');choices.append(label);for(const item of catalogue){const btn=document.createElement('button');btn.type='button';btn.textContent=pass(item);btn.setAttribute('aria-pressed',String(item.id===selected.id));btn.onclick=async()=>{btn.disabled=true;try{await select(item,section.querySelector<HTMLSelectElement>('select[name=slot]')?.value||preferred,section.querySelector('form')?new FormData(section.querySelector('form')!):draft);}catch(e){note.textContent=(e as Error).message;}finally{btn.disabled=false;}};choices.append(btn);}return choices;}
 
@@ -109,10 +119,11 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
   });
   confirm.className='offer-main-action';
   confirm.disabled=true;
+  let currentBalance=0;
   const charge=button('시험 충전 열기',async()=>{
    const box=document.createElement('div');
    controls.append(box);
-   try{await showTrialCharge(box,updateBalance);charge.hidden=true;}
+   try{await showTrialCharge(box,updateBalance,{units:h.priceYeonhwa,balance:currentBalance});charge.hidden=true;}
    catch(error){box.remove();throw error;}
   });
   button('예약 취소',async()=>{await service('trade/cancel',{});await restart();});
@@ -120,7 +131,14 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
   async function updateBalance(){
    const current=await walletBalance();
    details.textContent=walletDetails(h.priceYeonhwa,current);
-   confirm.disabled=expired||current===null||current<h.priceYeonhwa;
+   currentBalance=current??0;
+   const short=current===null||current<h.priceYeonhwa;
+   confirm.disabled=expired||short;
+   confirm.hidden=short;
+   charge.classList.toggle('offer-main-action',short);
+   charge.textContent=short&&current!==null
+    ? t('부족한 {units} 채우기').replace('{units}',yeonhwaAmount(h.priceYeonhwa-current))
+    : t('시험 충전 열기');
   }
   await updateBalance();
  }
@@ -161,14 +179,30 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
   let quote:Offer & {revision:number};
   try{quote=(await service('quote',{offerId:offer.id})).offer;}
   catch(error){if((error as {code?:string}).code==='not_available'){stopped();return;}throw error;}
-  const data=await service('temples/sample:sasa/zones/'+zones[kind]+'/slots');
+  const data=await service('temples/sample:sasa/zones/'+zone+'/slots');
   stage('rows');controls.replaceChildren();note.textContent=t('시험 상품')+' · '+pass(quote);
   controls.append(terms(quote,preferred,draft));
-  const free=data.slots.filter((s:{status:string})=>s.status==='free');
-  if(!free.length&&kind!=='lantern'){
-   stage('full');note.textContent=t('모든 자리가 찼습니다.');
-   button('취소',restart);return;
+  if(kind==='lantern'||kind==='votive'){
+   const targetZone=kind==='lantern'?'Z09':'Z10';
+   const label=document.createElement('label');
+   label.textContent=t('설치 장소');
+   const places=document.createElement('select');
+   places.name='offering-place';
+   places.add(new Option(t(kind==='lantern'?'연등광장':'인등전'),zones[kind]));
+   places.add(new Option(t(kind==='lantern'?'대웅전 천장':'대웅전 인등 벽면'),targetZone));
+   places.value=zone;
+   places.onchange=async()=>{
+    const form=controls.querySelector('form');
+    const from=zone;
+    zone=places.value;places.disabled=true;
+    try{await select(quote,'',form?new FormData(form):draft);}
+    catch(error){zone=from;places.value=from;note.textContent=(error as Error).message;}
+    finally{places.disabled=false;}
+   };
+   label.append(places);controls.append(label);
   }
+
+  const free=data.slots.filter((s:{status:string})=>s.status==='free');
   if(automatic&&free.length)preferred=free[Math.floor(Math.random()*free.length)].slotId;
   const available=free.some((s:{slotId:string})=>s.slotId===preferred);
   if(reselect||(preferred&&!available))note.textContent=t('다른 자리를 선택하세요');
@@ -176,13 +210,13 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
    note.textContent=t('변경된 가격을 확인해 주세요.')+' '+displayPrice(previous)+' → '+pass(quote)
     +(available?'':' · '+t('다른 자리를 선택하세요'));
   }
-  const chosen=document.createElement('p');chosen.className='offer-selection';controls.append(chosen);
+  const chosen=document.createElement('div');chosen.className='offer-selection';controls.append(chosen);
   const form=document.createElement('form');form.className='offer-form';
   form.innerHTML='<label>설치 자리<select name="slot"></select></label>';
-  if(kind==='lantern')form.insertAdjacentHTML('beforeend','<label>표시 이름<input name="name"></label><label><input name="tag" type="checkbox"> 이름표 신청</label>');
+
   form.insertAdjacentHTML('beforeend','<label>소원·추모 문구<textarea name="message"></textarea></label><label><input name="public" type="checkbox"> 문구 공개에 동의</label>');
   translateMarkup(form);
-  const choice=form.querySelector('select')!;for(const s of data.slots){const option=new Option(s.slotId.split(':').at(-1)+' · '+t(({free:'빈자리',reserved:'예약 중',occupied:'설치됨'}[s.status as string]??'확인 중')),s.slotId);option.disabled=s.status!=='free';choice.add(option);}
+  const choice=form.querySelector('select')!;for(const s of data.slots){const option=new Option(spot(s.slotId)+' · '+t(({free:'빈자리',reserved:'예약 중',occupied:'설치됨'}[s.status as string]??'확인 중')),s.slotId);option.disabled=s.status!=='free';choice.add(option);}
   choice.value=available?preferred!:preferred?'':(free[0]?.slotId??'');
   if(draft){
    for(const field of form.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('input,textarea')){
@@ -208,9 +242,10 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
    if(tag&&(!name||!publish)){note.textContent=t('이름표에는 표시 이름과 공개 동의가 필요합니다.');return;}
    if(!choice.value){note.textContent=t('다른 자리를 선택하세요');return;}
    const payload={revision:quote.revision,offerId:offer.id,slotId:choice.value,name,tag,text,public:publish};
+   backToDraft=()=>select(offer,payload.slotId,d,false,false,quote);
    stage('confirm');controls.replaceChildren();note.textContent=t('신청 내용 확인');
    const summary=document.createElement('dl');summary.className='offer-summary';
-   for(const [label,value]of [[t('설치 자리'),spot(choice.value)],[t('기간'),duration(quote.days)],[t('금액'),displayPrice(quote)],[t('표시 이름'),name||'—'],[t('문구 공개에 동의'),t(publish?'공개':'비공개')],[t('소원·추모 문구'),text||'—']]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;summary.append(dt,dd);}controls.append(summary);
+   for(const [label,value]of [[t('설치 장소'),t(zone==='Z09'?'대웅전 천장':zone==='Z10'?'대웅전 인등 벽면':kind==='lantern'?'연등광장':kind==='votive'?'인등전':kind==='memorial'?'지장전':kind==='plaque'?'소원패 정원':'석탑 촛불함')],[t('설치 자리'),spot(choice.value)],[t('기간'),duration(quote.days)],[t('금액'),displayPrice(quote)],[t('표시 이름'),name||'—'],[t('문구 공개에 동의'),t(publish?'공개':'비공개')],[t('소원·추모 문구'),text||'—']]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;summary.append(dt,dd);}controls.append(summary);
    if(quote.priceYeonhwa!==null){
     const preview=document.createElement('p');
     preview.textContent=t('확인 중입니다.');
@@ -219,8 +254,7 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
     void walletBalance().then(balance=>{preview.textContent=walletDetails(units,balance);})
      .catch(()=>{preview.textContent=t('연결 상태를 확인해 주세요.');});
    }
-   const edit=button('신청 내용 수정',()=>select(offer,payload.slotId,d,false,false,quote));edit.className='offer-edit';
-   button('취소',restart);const reserve=button('이 자리에 예약',async()=>{
+   const edit=button('신청 내용 수정',async()=>{section.dispatchEvent(new Event('sasa:offer-back',{cancelable:true}));});edit.className='offer-edit';const reserve=button('이 자리에 예약',async()=>{
     const retry=()=>select(offer,payload.slotId,d,false,true,quote);
     try{await service('trade/enter',payload);}catch(error){
      if((error as {code?:string}).code==='login_required'){
@@ -237,15 +271,36 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
    });
   });
   const pickFree=button('빈자리 자동 선택',()=>select(offer,undefined,new FormData(form),true));
-  if(kind==='lantern'){
+  {
    choice.parentElement!.hidden=true;
    const fields=[...form.querySelectorAll('label')].slice(1);
-   const map=lanternMap(data.slots,preferred,id=>{
-    choice.value=id;confirm.disabled=!id;form.dataset.selected=String(!!id);chosen.textContent=id?t('설치 자리')+' · '+spot(id):'';stage(id?'form':'rows');
+   const pick=(id:string)=>{
+    choice.value=id;confirm.disabled=!id;form.dataset.selected=String(!!id);delete form.dataset.editingSeat;
+    chosen.replaceChildren();
+    if(id){
+     const text=document.createElement('span');text.textContent=t('선택한 자리')+' · '+spot(id);
+     const change=document.createElement('button');change.type='button';change.textContent=t('자리 바꾸기');
+     change.onclick=()=>{
+      form.dataset.editingSeat='true';
+      form.querySelector<HTMLButtonElement>('[data-slot][aria-pressed=true]')?.focus({preventScroll:true});
+     };
+     chosen.append(text,change);
+    }
+    stage(id?'form':'rows');
     for(const field of fields)field.hidden=!id;
-   });
+    if(id)queueMicrotask(()=>{if(choice.value===id)syncStage();});
+   };
+   const map=kind==='lantern'?lanternMap(data.slots,preferred,pick,zone==='Z09'):fixtureSeatMap(kind,data.slots,preferred,pick);
+   map.root.classList.add('offering-slot-map');
+   map.root.dataset.zone=zone;
    form.prepend(map.root);
-   const syncStage=()=>{if(section.dataset.stage==='rows')stage(map.root.querySelector('[data-slot]')?'seats':'rows');};
+   const syncStage=()=>{
+    if(section.dataset.stage==='rows')stage(map.root.querySelector('[data-slot]')?'seats':'rows');
+    if(!choice.value||chosen.querySelector('.fixture-seat-icon'))return;
+    const source=[...map.root.querySelectorAll<HTMLElement>('[data-slot]')]
+      .find(seat=>seat.dataset.slot===choice.value)?.querySelector('.fixture-seat-icon');
+    if(source)chosen.prepend(source.cloneNode(true));
+   };
    new MutationObserver(syncStage).observe(map.root,{childList:true});syncStage();
    const passNote=note.textContent;
    function showAvailability(hasFree:boolean){
@@ -258,7 +313,7 @@ export async function displayOffers(section:HTMLElement,kind:Offering,initialSlo
    let disconnected=false;
    function unavailable(){
     disconnected=true;lastAvailability='';stage('offline');
-    note.textContent=t('연등 배치도')+' · '+t('확인 중입니다.');
+    note.textContent=t('설치 자리')+' · '+t('확인 중입니다.');
     confirm.disabled=true;pickFree.disabled=true;
     for(const button of map.root.querySelectorAll<HTMLButtonElement>('[data-row],[data-slot]')){
      button.disabled=true;button.querySelector('small')!.textContent=t('확인 중입니다.');

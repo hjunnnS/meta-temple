@@ -48,6 +48,7 @@ export async function trade(action,method,input,account,{yeonhwaTrial=false}={})
    if(taken.rowCount)deny(409,'unavailable');
    const previous=await db.query('SELECT slot_id FROM entries WHERE account_id=$1',[account]);
    if(previous.rowCount&&previous.rows[0].slot_id!==slot.id)deny(409,'already_entered');
+   if(yeonhwaTrial&&(input.name||input.tag))deny(400,'name_after_installation');
    const content=inscription(input,slot.kind);
    await db.query("INSERT INTO draws VALUES ($1,clock_timestamp()+interval '1 second') ON CONFLICT DO NOTHING",[slot.id]);
    await db.query('INSERT INTO entries VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING',[account,slot.id,input.offerId,content]);

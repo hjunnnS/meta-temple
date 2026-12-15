@@ -1,3 +1,4 @@
+import {wallOfferingCells} from './hall-offering-slots';
 import type {Scene} from '@babylonjs/core/scene';
 import {Mesh} from '@babylonjs/core/Meshes/mesh';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -23,6 +24,7 @@ export function createVotiveWalls(scene:Scene,timber:StandardMaterial){
  ctx.fillStyle='#343328';ctx.fillRect(0,0,256,128);ctx.fillStyle='#ede5d2';ctx.fillRect(5,5,246,118);ctx.fillStyle='#394234';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='34px serif';ctx.fillText(t('인등'),128,64);labelTexture.update();
  const labelMaterial=new StandardMaterial('wall-votive-common-nameplate',scene);labelMaterial.diffuseTexture=labelTexture;labelMaterial.emissiveTexture=labelTexture;labelMaterial.emissiveColor.set(.25,.25,.25);labelMaterial.specularColor=Color3.Black();
  const label=B.CreatePlane('wall-votive-label-template',{width:.355,height:.135},scene);label.position.set(0,-.08,-.32);label.bakeCurrentTransformIntoVertices();label.material=labelMaterial;label.isVisible=false;label.isPickable=false;sources.push(label);
+ const saleCells=new Set(wallOfferingCells().map(({wall,col,row})=>wall.id+':'+col+':'+row));
  const frames:Mesh[]=[],batches:Mesh[]=[];
  function frame(w:typeof votiveWalls[number],name:string,width:number,height:number,depth:number,x:number,y:number,z:number){const mesh=B.CreateBox(w.id+'-'+name,{width,height,depth},scene);mesh.position.set(w.origin[0]+x*Math.cos(w.yaw)+z*Math.sin(w.yaw),w.origin[1]+y,w.origin[2]-x*Math.sin(w.yaw)+z*Math.cos(w.yaw));mesh.rotation.y=w.yaw;mesh.material=timber;mesh.isPickable=false;mesh.metadata={votiveWall:true,panel:w.id};frames.push(mesh);}
  for(const w of votiveWalls){
@@ -34,15 +36,15 @@ export function createVotiveWalls(scene:Scene,timber:StandardMaterial){
    const y=.13+row*(w.height-.29)/w.rows;
    frame(w,'ledge',w.width-.05,.018,.23,0,y-.008,-.06);
    for(let col=0;col<w.columns;col++){
-    if(personalVotiveCell(w,col,row))continue;
+    if(personalVotiveCell(w,col,row)||saleCells.has(w.id+':'+col+':'+row))continue;
     const cell=wallCell(w,col,row),matrix=Matrix.Compose(new Vector3(w.scale,w.scale,w.scale),Quaternion.RotationAxis(Vector3.Up(),w.yaw),Vector3.FromArray(cell.position));all.push(matrix);
     // Common temple lights are independent of personal installation/ownership records.
     ((col*7+row*11)%5<3?on:off).push(matrix);
    }
   }
   function batch(source:Mesh,matrices:Matrix[],suffix:string,material=source.material){if(!matrices.length)return;const mesh=source.clone(w.id+'-'+suffix,null,false)!;mesh.makeGeometryUnique();mesh.material=material;mesh.isVisible=true;mesh.isPickable=false;mesh.metadata={communalVotiveWall:true,panel:w.id,hall:w.hall,surface:w.surface,count:matrices.length,component:suffix};mesh.thinInstanceSetBuffer('matrix',Float32Array.from(matrices.flatMap(m=>Array.from(m.m))),16,true);mesh.thinInstanceRefreshBoundingInfo(true);mesh.freezeWorldMatrix();batches.push(mesh);}
-  batch(sources[0],all,'ceramic');batch(sources[1],all,'petals');batch(sources[2],on,'common-lit');batch(sources[2],off,'common-unlit',materials.dim);batch(sources[3],all,'nameplates');
+  batch(sources[0],all,'ceramic');batch(sources[1],all,'petals');batch(sources[2],on,'common-lit');batch(sources[2],off,'common-unlit',materials.dim);if(w.hall==='indeung')batch(sources[3],all,'nameplates');
  }
- scene.metadata={...scene.metadata,votiveWalls:votiveWalls.map(w=>({id:w.id,hall:w.hall,surface:w.surface,columns:w.columns,rows:w.rows,commonCount:w.columns*w.rows-(w.hall==='indeung'?12:0)}))};
+ scene.metadata={...scene.metadata,votiveWalls:votiveWalls.map(w=>({id:w.id,hall:w.hall,surface:w.surface,columns:w.columns,rows:w.rows,commonCount:w.columns*w.rows-(w.hall==='indeung'?12:6)}))};
  return {frames,batches};
 }

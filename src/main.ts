@@ -1,3 +1,5 @@
+import {officeDisplay} from './office-offerings';
+import {hallOfferingZones} from './hall-offering-slots';
 import {personalGates} from './personal-gates.ts';
 import{coinCamera}from'./coin-camera';
 import {onlineVisitors} from './online-visitors';
@@ -38,7 +40,7 @@ root.innerHTML=`
 <div id="loading" role="status" tabindex="-1"><span>사찰을 준비하고 있어요…</span><button id="load-retry" hidden>다시 불러오기</button></div>
 <dialog id="settings-panel" aria-labelledby="settings-title"><div class="panel-title"><h2 id="settings-title">환경 설정</h2><button id="close-settings" aria-label="환경 설정 닫기">×</button></div><label class="check"><input id="master-mute" type="checkbox"> 전체 무음</label><label class="check"><input id="audio-on" type="checkbox"> 공간음 켜기</label><label>소리 크기<input id="audio-volume" type="range" min="0" max="100" value="35"></label><p class="note" id="audio-status" role="status">공간음 꺼짐</p><label>시간대<select id="time"><option value="day" selected>햇살 가득한 낮</option><option value="dusk">해질녘</option><option value="night">밤</option></select></label><label>화면 품질<select id="quality"><option value="high">섬세하게</option><option value="low">가볍게</option></select></label><label class="check"><input type="checkbox" id="reduced">반짝임 완화</label><label>내 연등 이름표<input id="lantern-name" maxlength="24" placeholder="이름 입력 · 최대 12자"></label><button id="apply-name" class="primary">이름표 미리보기</button><p id="name-status" class="note" role="status">현재 선택한 내 연등에 표시됩니다. 미리보기 이름은 서버에 저장하지 않습니다.</p><p class="note">내 연등은 모든 품질에서 같은 위치에 표시됩니다.</p></dialog>
 <footer><div class="hint">드래그하여 둘러보기 · 휠 / 두 손가락으로 확대</div><div class="location"><span class="eyebrow">01 / 대웅전</span><p>고요를 담은 빛</p></div><nav aria-label="장면 보기"><button data-view="officeReception">등·소원 접수처</button><button data-view="wide" aria-pressed="false">전체 풍경</button><button data-view="front" aria-pressed="false">대웅전</button><button data-view="canopy" aria-pressed="false">연등 아래</button><button data-view="detail" aria-pressed="false">단청</button></nav><button id="diagnostics">검증 기록 ↗</button></footer>
-<label class="place-picker">공간 둘러보기 <select id="place"><option value="walk">아바타로 걷기</option><option value="entryLandscape">천왕문 위 · 산으로 둘러싸인 사찰</option><option value="wide">전체 풍경</option><option value="map">배치도 · 위에서 보기</option><option value="plazaCourt">연등 광장에서 본 중앙 마당</option><option value="plazaHall">연등 광장에서 본 대웅전</option><option value="courtHall">중앙 마당에서 본 대웅전</option><option value="eavesHall">대웅전 처마 아래</option><option value="gwaneumDoor">관음전 열린 입구</option><option value="gwaneumAltar">관음보살 불단</option><option value="gwaneumSeats">관음전 기도 자리</option><option value="gateHallSightline">천왕문에서 본 대웅전</option><option value="gateArrival">일주문 앞 · 정면 담</option><option value="templeApproach">일주문부터 대웅전까지</option><option value="gateWalk">천왕문 통과하기</option><option value="gateEave">천왕문 처마와 첫 연등</option><option value="guardianGallery">천왕문 안 · 사천왕</option><option value="gatePassage" selected>두 문 사이 진입길</option><option value="courtWall">중앙 마당 가장자리</option><option value="votiveShelves">인등전 안 · 인등 벽면</option><option value="memorialLamps">지장전 옆 · 추모등</option><option value="indeungApproach">서쪽 길에서 본 인등전</option><option value="pagodaCourt">관음전 옆 석탑</option><option value="stoneLanterns">대웅전 앞 석등</option><option value="candleCourt">석탑 앞과 양옆 봉헌초</option><option value="wishGarden">소원패 정원 · 나무 걸이대</option><option value="wishAisle">소원패 정원 · 줄 사이</option><option value="officeReception">종무소 · 등·소원 접수처</option><option value="lanternReception">연등광장 · 신청 자리</option><option value="entryRowMap">배치도 · 범종각과 종무소</option><option value="teaGarden">쉼터 옆마당 · 원형 테이블</option><option value="teaGardenSeated">쉼터 옆마당 · 앉아서 쉬기</option><option value="teaSeated">쉼터 · 앉아서 쉬기</option><option value="teaPavilion">연못 옆 · 차·커피 쉼터</option><option value="rearPrayerWest">새 산책길 · 약사전</option><option value="rearPrayerMunsu">새 산책길 · 문수전</option><option value="rearPrayerNorth">새 산책길 · 보현전</option><option value="rearPrayerEast">새 산책길 · 극락전</option><option value="yaksaInterior">약사전 안 · 약사여래불</option><option value="munsuInterior">문수전 안 · 문수보살</option><option value="bohyeonInterior">보현전 안 · 보현보살</option><option value="geukrakInterior">극락전 안 · 아미타불</option><option value="sanctuaryWalk">대웅전 뒤 · 순환 산책길</option><option value="sweepingMonk">뒤뜰 · 낙엽 쓸고 있는 스님</option><option value="personalGateWalk">시간과 공간의 방 · 입구로 걷기</option><option value="personalGate">시간과 공간의 방 · 입구</option><option value="forestBuddha">대웅전 오른쪽 · 미륵보살 석상</option><option value="treeSpecimen">연못 옆 · 나무와 숲바닥</option><option value="wishCoin">소원 동전 · 종무소 쪽</option><option value="wishCoinTree">소원 동전 · 소나무 옆</option><option value="wishCoinOpposite">소원 동전 · 맞은편</option><option value="pondPagoda">종무소 뒤 · 연못 너머 구름탑</option><option value="eastPagoda">종무소 뒤 · 구름탑</option><option value="gateExitOffice">천왕문 출구 · 오른쪽 종무소</option><option value="officeApproach">진입로에서 본 종무소</option><option value="bellRing">범종각 · 당목으로 종치기</option><option value="bellApproach">천왕문 길에서 본 범종각</option><option value="bellDetail">범종과 당목 가까이</option><option value="jijangPlaza">연등 광장에서 본 지장전</option><option value="jijangInterior">지장전 안 · 추모 기도 자리</option><option value="entrance">마당에서 본 열린 법당</option><option value="hallLanterns">대웅전 안 · 천장 연등</option><option value="sanctuary">대웅전 안 · 예불 자리</option><option value="seating">법당 안 · 방석 배치</option><option value="shrine">불단 가까이</option><option value="face">불상 얼굴 가까이</option><option value="chime">처마 끝 풍경</option>${templePlaces.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></label>
+<label class="place-picker">공간 둘러보기 <select id="place"><option value="walk">아바타로 걷기</option><option value="entryLandscape">천왕문 위 · 산으로 둘러싸인 사찰</option><option value="wide">전체 풍경</option><option value="map">배치도 · 위에서 보기</option><option value="plazaCourt">연등 광장에서 본 중앙 마당</option><option value="plazaHall">연등 광장에서 본 대웅전</option><option value="courtHall">중앙 마당에서 본 대웅전</option><option value="eavesHall">대웅전 처마 아래</option><option value="gwaneumDoor">관음전 열린 입구</option><option value="gwaneumAltar">관음보살 불단</option><option value="gwaneumSeats">관음전 기도 자리</option><option value="gateHallSightline">천왕문에서 본 대웅전</option><option value="gateArrival">일주문 앞 · 정면 담</option><option value="templeApproach">일주문부터 대웅전까지</option><option value="gateWalk">천왕문 통과하기</option><option value="gateEave">천왕문 처마와 첫 연등</option><option value="guardianGallery">천왕문 안 · 사천왕</option><option value="gatePassage" selected>두 문 사이 진입길</option><option value="courtWall">중앙 마당 가장자리</option><option value="votiveShelves">인등전 안 · 인등 벽면</option><option value="memorialLamps">지장전 옆 · 추모등</option><option value="indeungApproach">서쪽 길에서 본 인등전</option><option value="pagodaCourt">관음전 옆 석탑</option><option value="stoneLanterns">대웅전 앞 석등</option><option value="candleCourt">석탑 앞과 양옆 봉헌초</option><option value="wishGarden">소원패 정원 · 나무 걸이대</option><option value="wishAisle">소원패 정원 · 줄 사이</option><option value="officeReception">종무소 · 등·소원 접수처</option><option value="lanternReception">연등광장 · 신청 자리</option><option value="entryRowMap">배치도 · 범종각과 종무소</option><option value="teaGarden">쉼터 옆마당 · 원형 테이블</option><option value="teaGardenSeated">쉼터 옆마당 · 앉아서 쉬기</option><option value="teaSeated">쉼터 · 앉아서 쉬기</option><option value="teaPavilion">연못 옆 · 차·커피 쉼터</option><option value="rearPrayerWest">새 산책길 · 약사전</option><option value="rearPrayerMunsu">새 산책길 · 문수전</option><option value="rearPrayerNorth">새 산책길 · 보현전</option><option value="rearPrayerEast">새 산책길 · 극락전</option><option value="yaksaInterior">약사전 안 · 약사여래불</option><option value="munsuInterior">문수전 안 · 문수보살</option><option value="bohyeonInterior">보현전 안 · 보현보살</option><option value="geukrakInterior">극락전 안 · 아미타불</option><option value="sanctuaryWalk">대웅전 뒤 · 순환 산책길</option><option value="sweepingMonk">뒤뜰 · 낙엽 쓸고 있는 스님</option><option value="personalGateWalk">시간과 공간의 소원방 · 입구로 걷기</option><option value="personalGate">시간과 공간의 소원방 · 입구</option><option value="forestBuddha">대웅전 오른쪽 · 미륵보살 석상</option><option value="treeSpecimen">연못 옆 · 나무와 숲바닥</option><option value="wishCoin">소원 동전 · 종무소 쪽</option><option value="wishCoinTree">소원 동전 · 소나무 옆</option><option value="wishCoinOpposite">소원 동전 · 맞은편</option><option value="pondPagoda">종무소 뒤 · 연못 너머 구름탑</option><option value="eastPagoda">종무소 뒤 · 구름탑</option><option value="gateExitOffice">천왕문 출구 · 오른쪽 종무소</option><option value="officeApproach">진입로에서 본 종무소</option><option value="bellRing">범종각 · 당목으로 종치기</option><option value="bellApproach">천왕문 길에서 본 범종각</option><option value="bellDetail">범종과 당목 가까이</option><option value="jijangPlaza">연등 광장에서 본 지장전</option><option value="jijangInterior">지장전 안 · 추모 기도 자리</option><option value="entrance">마당에서 본 열린 법당</option><option value="hallLanterns">대웅전 안 · 천장 연등</option><option value="sanctuary">대웅전 안 · 예불 자리</option><option value="seating">법당 안 · 방석 배치</option><option value="shrine">불단 가까이</option><option value="face">불상 얼굴 가까이</option><option value="chime">처마 끝 풍경</option>${templePlaces.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></label>
 <div id="pond-wish" role="status" hidden style="position:fixed;inset:57% auto auto 50%;transform:translateX(-50%);z-index:8;padding:28px 42px;background:#173a35ed;border:1px solid #d6ba75;border-radius:16px;color:#fff4d6;font-size:26px;text-align:center;pointer-events:none">소원을 비세요<strong id="pond-count" style="display:block;font-size:48px;margin-top:12px">3</strong></div>
 <button id="pond-toss" class="primary" style="position:fixed;bottom:22%;left:50%;transform:translateX(-50%);z-index:5" hidden>소원 동전 던지기</button>
 <section id="walk-pad" aria-label="걷기 조작" hidden><span>WASD · 방향키로 걷기</span><button id="visit-point" hidden></button><button id="prayer-point" hidden></button><button id="bow-start" hidden></button><button id="bow-stop" hidden></button><output id="bow-count" aria-live="polite"></output><button id="walk-robe" aria-pressed="false">법복 입기</button><button id="walk-camera" aria-pressed="false">1인칭 보기</button><div>${[['KeyA','←','왼쪽'],['KeyW','↑','앞'],['KeyS','↓','뒤'],['KeyD','→','오른쪽']].map(([key,text,label])=>`<button data-key="${key}" aria-label="${label}으로 걷기">${text}</button>`).join('')}</div></section>
@@ -195,7 +197,7 @@ function trackInspection(view:string){
 inspectionExit.onclick=()=>{const saved=inspectionReturn;goToPlace('walk');receptionPanel.hidden=true;if(saved)app.restoreWalkView(saved);canvas.focus();};
 
 function goToPlace(view:string){
- if(import.meta.env.MODE==='service'&&view==='officeReception'){inspectionReturn=null;inspectionExit.hidden=true;app.view('walk');placePicker.value='walk';app.visit(...servicePlaces.find(p=>p.id==='office')!.arrival);receptionView('officeReception');return;}
+ if(import.meta.env.MODE==='service'&&view==='officeReception'){inspectionReturn=null;inspectionExit.hidden=true;app.view('walk');placePicker.value='walk';app.visit(officeDisplay.x,officeDisplay.z+2.45);app.camera.alpha=Math.PI/2;receptionView('officeReception');return;}
  placePicker.value=view;
  placePicker.dispatchEvent(new Event('change'));
 }
@@ -205,7 +207,7 @@ function panelButton(label:string,act:()=>void){
  receptionPanel.append(button);
 }
 let detailSlot='';
-function receptionView(view:string){
+function receptionView(view:string,initialSlot?:string){
  detailSlot='';itemTag.hide();
  const placeName=[...placePicker.options].find(option=>option.value===view)?.textContent;
  const navName=document.querySelector<HTMLElement>('[data-view="'+view+'"]')?.textContent;
@@ -220,8 +222,8 @@ function receptionView(view:string){
  if(kind){
   if(import.meta.env.MODE==='service'){
    title.textContent=t(offerings[kind].label)+' · '+t('시험 상품');
-   let section=offerSessions.get(kind);const fresh=!section;if(!section){section=document.createElement('section');offerSessions.set(kind,section);}receptionPanel.append(section);
-   if(fresh)void displayOffers(section,kind);else window.dispatchEvent(new Event('sasa:installations'));return;
+   let section=offerSessions.get(kind);if(initialSlot&&section){section.remove();section=undefined;}const fresh=!section;if(!section){section=document.createElement('section');offerSessions.set(kind,section);}receptionPanel.append(section);
+   if(fresh)void displayOffers(section,kind,initialSlot);else window.dispatchEvent(new Event('sasa:installations'));return;
   }
   const preview=$<HTMLSelectElement>('#display-occupancy')?.value;
   if((kind==='votive'||kind==='memorial'||kind==='plaque')&&preview&&preview!=='current'){
@@ -237,6 +239,7 @@ function receptionView(view:string){
   for(const k of productKinds)panelButton(t(offerings[k].label)+' · '+t(offerings[k].place),()=>import.meta.env.MODE==='service'?receptionView(offerings[k].view):goToPlace(offerings[k].view));
  }
 }
+window.addEventListener('sasa:offering-products',()=>receptionView('officeReception'));
 function renderOfferingDetail(){itemTag.refresh();}
 
 function openRequest(id:string){
@@ -259,7 +262,13 @@ function openRequest(id:string){
  const input=$<HTMLInputElement>('#request-text');input.value='';input.required=slot.kind==='plaque';
  $('#request-error').textContent='';requestDialog.showModal();
 }
-app.onSlotClick(id=>{if(document.body.classList.contains('in-private-room'))return;if(import.meta.env.MODE==='service')itemTag.show(id);else openRequest(id);});
+app.onReceptionProduct(kind=>{if(!document.body.classList.contains('in-private-room'))receptionView(offerings[kind].view);});
+app.onSlotClick(id=>{if(document.body.classList.contains('in-private-room'))return;if(import.meta.env.MODE==='service'){
+  const slot=app.reviewSlots.get(id);
+  if(slot&&!slot.installationId&&!slot.reserved&&(slot.accepts==='lantern'||slot.accepts==='votive')&&/^sample:Z(09|10):/.test(id)){
+   receptionView(offerings[slot.accepts].view,id);
+  }else itemTag.show(id);
+ }else openRequest(id);});
 $('#cancel-request').onclick=()=>requestDialog.close();
 requestDialog.onclose=()=>{pendingId='';};
 function refreshSlot(id:string){app.refreshApplication(id);receptionView(currentPanel);}
@@ -329,19 +338,23 @@ if(import.meta.env.MODE==='service'){
  reviewPresence(app.scene,()=>app.visitorPose,visitors,channel);
  window.addEventListener('sasa:select',e=>app.selectOffering((e as CustomEvent<string|null>).detail));
  let lastSnapshot='';
- const syncServiceSlots=watchPublic(async signal=>Promise.all(offeringZones.map(async zone=>{
-  const res=await fetch('/api/service/temples/sample:sasa/zones/'+zone+'/slots',{signal,cache:'no-store'});
-  if(!res.ok)throw Error();return parseReviewSlots(await res.json(),zone,true);
+ const syncServiceSlots=watchPublic(async signal=>Promise.all([...offeringZones,...hallOfferingZones].map(async zone=>{
+  try{
+   const res=await fetch('/api/service/temples/sample:sasa/zones/'+zone+'/slots',{signal,cache:'no-store'});
+   if(!res.ok)throw Error();
+   return parseReviewSlots(await res.json(),zone,true);
+  }catch(error){if(signal.aborted)throw error;return [];}
  })),zones=>{
-  const slots=zones.flat(),snapshot=JSON.stringify(slots.map(s=>[s.installationId,s.owned,s.reserved,s.name,s.text]));
-  const map=receptionPanel.querySelector('.lantern-map');
-  if(map){
-   const statuses=new Map(slots.filter(s=>s.accepts==='lantern').map(s=>[s.id,s.installationId?'occupied':s.reserved?'reserved':'free']));
-   map.dispatchEvent(new CustomEvent('sasa:slot-status',{detail:statuses}));
+  const slots=zones.flat(),snapshot=JSON.stringify(slots.map(s=>[s.id,s.installationId,s.owned,s.reserved,s.name,s.text]));
+  const map=receptionPanel.querySelector('.offering-slot-map');
+  if(map instanceof HTMLElement){
+   const statuses=new Map(slots.filter(s=>s.zoneId===map.dataset.zone).map(s=>[s.id,s.installationId?'occupied':s.reserved?'reserved':'free']));
+   if(statuses.size)map.dispatchEvent(new CustomEvent('sasa:slot-status',{detail:statuses}));
+   else map.dispatchEvent(new Event('sasa:slots-unavailable'));
   }
   if(snapshot!==lastSnapshot){app.applyReviewSlots(slots);lastSnapshot=snapshot;renderOfferingDetail();}
  },()=>{
-  receptionPanel.querySelector('.lantern-map')?.dispatchEvent(new Event('sasa:slots-unavailable'));
+  receptionPanel.querySelector('.offering-slot-map')?.dispatchEvent(new Event('sasa:slots-unavailable'));
   if(lastSnapshot){app.applyReviewSlots([]);lastSnapshot='';renderOfferingDetail();}
  });
  window.addEventListener('sasa:installations',syncServiceSlots);
@@ -372,8 +385,9 @@ const visitorUI=serviceUI(canvas,goToPlace,()=>{receptionPanel.hidden=true;app.v
  schedule:ceremony.openSchedule,
  practiceLocation:()=>app.practiceDestination,
  navigate:place=>{
-  if(place.id==='private'||place.id==='bell'||place.id==='tea'){goToPlace(place.view);window.dispatchEvent(new Event('sasa:relocate'));return;}
+  if(place.id==='private'||place.id==='bell'){goToPlace(place.view);window.dispatchEvent(new Event('sasa:relocate'));return;}
   goToPlace('walk');if(!app.visit(...place.arrival))return;
+  if(place.id==='tea')app.camera.alpha=Math.PI/2;
   const entry=personalGates.find(g=>'private-'+g.id===place.id);if(entry)app.camera.alpha=entry.approach<0?Math.PI:0;
   document.querySelector<HTMLElement>('.stage')!.textContent=t(place.label);
   if(['office','lantern','wish','indeung','candle'].includes(place.id))receptionView(place.view);
@@ -382,6 +396,6 @@ const visitorUI=serviceUI(canvas,goToPlace,()=>{receptionPanel.hidden=true;app.v
 });
 coinCamera(app,canvas);
 if(import.meta.env.MODE==='service')practiceExperience(app.scene,()=>app.visitorPose,outputVolume,'public',()=>{app.stopPractice();canvas.focus();});
-if(import.meta.env.MODE==='service')guidedVisit({app,canvas,walk:()=>goToPlace('walk'),map:visitorUI.openMap,offering:()=>goToPlace('lanternReception'),volume:outputVolume,stopOtherAudio:()=>ceremony.stop()});
+if(import.meta.env.MODE==='service')guidedVisit({app,canvas,walk:()=>goToPlace('walk'),visitMainHall:()=>{goToPlace('walk');app.visit(...servicePlaces.find(p=>p.id==='daeung')!.arrival);},map:visitorUI.openMap,offering:()=>goToPlace('lanternReception'),volume:outputVolume,stopOtherAudio:()=>ceremony.stop()});
 
 }

@@ -14,13 +14,13 @@ export function personalSpace(app:Awaited<ReturnType<typeof createTemple>>,canva
  #private-room-controls[hidden],#private-gate-action[hidden]{display:none}#private-room-controls strong,#private-room-controls small{display:block;margin-bottom:8px}
  #private-room-controls button,#private-gate-action{border:1px solid #bda36d;background:#f0e5cb;color:#24453b;border-radius:8px;padding:10px;margin:3px;font:inherit}
  #private-gate-action{position:fixed;bottom:22%;left:50%;transform:translateX(-50%);z-index:18}
- </style><div class="private-room-heading"><div><strong>시간과 공간의 방</strong><small>나만 입장하는 조용한 공간</small></div><button id="private-room-exit">사찰로 돌아가기</button></div><div id="private-room-actions" class="private-room-actions"></div><details class="private-room-options"><summary>공간 둘러보기</summary><div><button data-room-view="overview">수행실 둘러보기</button><button data-room-view="garden">창밖 풍경</button><button data-room-view="display">전시 공간 보기</button><button data-room-view="walk">직접 걷기</button></div><p>WASD · 방향키로 걷기</p></details><div id="private-walk-directions">${[['KeyA','←','왼쪽'],['KeyW','↑','앞'],['KeyS','↓','뒤'],['KeyD','→','오른쪽']].map(([key,label,direction])=>`<button data-room-key="${key}" aria-label="${t(direction)}">${label}</button>`).join('')}</div>`;
+ </style><div class="private-room-heading"><div><strong>시간과 공간의 소원방</strong><small>나만 입장하는 조용한 공간</small></div><button id="private-room-exit">사찰로 돌아가기</button></div><div id="private-room-actions" class="private-room-actions"></div><details class="private-room-options"><summary>공간 둘러보기</summary><div><button data-room-view="overview">수행실 둘러보기</button><button data-room-view="garden">창밖 풍경</button><button data-room-view="display">전시 공간 보기</button><button data-room-view="walk">직접 걷기</button></div><p>WASD · 방향키로 걷기</p></details><div id="private-walk-directions">${[['KeyA','←','왼쪽'],['KeyW','↑','앞'],['KeyS','↓','뒤'],['KeyD','→','오른쪽']].map(([key,label,direction])=>`<button data-room-key="${key}" aria-label="${t(direction)}">${label}</button>`).join('')}</div>`;
  translateMarkup(panel);document.body.append(panel);
  const settings=document.createElement('button');settings.id='private-room-settings';settings.textContent=t('환경 설정');panel.querySelector('#private-room-exit')!.after(settings);
  settings.onclick=()=>document.querySelector<HTMLButtonElement>('#settings')?.click();
  document.querySelector<HTMLDialogElement>('#settings-panel')!.addEventListener('close',()=>{if(!panel.hidden)document.querySelector<HTMLButtonElement>('#private-menu-open')?.focus();});
  const compact=privateRoomMenu(panel,canvas);
- const gate=document.createElement('button');gate.id='private-gate-action';gate.hidden=true;gate.textContent=t('시간과 공간의 방 입장');document.body.append(gate);
+ const gate=document.createElement('button');gate.id='private-gate-action';gate.hidden=true;gate.textContent=t('시간과 공간의 소원방 입장');document.body.append(gate);
  const access=privateRoomAccess(gate,()=>{void enter(requestedGate);});
  let requestedGate:PersonalGate=personalGate,returnGate:PersonalGate=personalGate;
  let nearbyGateId='';
@@ -36,7 +36,7 @@ export function personalSpace(app:Awaited<ReturnType<typeof createTemple>>,canva
   app.camera.attachControl(canvas,true);app.returnFromPrivateRoom(returnGate);
   document.querySelector<HTMLSelectElement>('#place')!.value='walk';
   try{await request('leave',{roomId:id});}catch{/* The server lease also expires if the connection was lost. */}
-  scope('public');leaving=false;gate.textContent=t(message)||t('시간과 공간의 방 입장');canvas.focus();
+  scope('public');leaving=false;gate.textContent=t(message)||t('시간과 공간의 소원방 입장');canvas.focus();
  }
  async function enter(entry:PersonalGate=requestedGate){
   if(room||pending||leaving)return;requestedGate=entry;pending=true;armed=false;const attempt=++generation;gate.disabled=true;gate.textContent=t('나만의 공간을 준비하고 있어요…');
@@ -53,7 +53,7 @@ export function personalSpace(app:Awaited<ReturnType<typeof createTemple>>,canva
    returnGate=entry;panel.dataset.entry=entry.id;roomId=data.roomId;scope('private');app.releaseMobileDetail();onEnter();app.setWalking(false);app.camera.detachControl();
    previousStage=stage.textContent??'';previousLabel=canvas.getAttribute('aria-label')??'';
    room=privateRoomScene(app.engine,canvas,app.visitorPose.face,app.visitorPose.wearingRobe,()=>{void exit();},roomId);
-   compact.prepare();panel.hidden=false;document.body.classList.add('in-private-room');stage.textContent=t('시간과 공간의 방 · 나만의 공간');canvas.setAttribute('aria-label',t('시간과 공간의 방')+' · '+t('WASD · 방향키로 걷기'));
+   compact.prepare();panel.hidden=false;document.body.classList.add('in-private-room');stage.textContent=t('시간과 공간의 소원방 · 나만의 공간');canvas.setAttribute('aria-label',t('시간과 공간의 소원방')+' · '+t('WASD · 방향키로 걷기'));
    heartbeat=window.setInterval(async()=>{
     if(!room)return;const id=roomId,version=generation;
     try{const check=await request('heartbeat',{roomId:id});if(room&&roomId===id&&generation===version&&!check.ok)await exit('세션이 끝났습니다. 다시 입장해 주세요.');}
@@ -73,7 +73,7 @@ export function personalSpace(app:Awaited<ReturnType<typeof createTemple>>,canva
   if(room||leaving)return;
   const p=app.settings.visitor;if(!p){gate.hidden=true;return;}
   const nearby=nearestPersonalGate(p[0],p[2]);if(nearbyGateId!==nearby.id){armed=true;nearbyGateId=nearby.id;}gate.dataset.entry=nearby.id;const distance=Math.hypot(p[0]-nearby.x,p[2]-nearby.z);gate.hidden=distance>4.5;
-  if(distance>3){armed=true;if(!pending)gate.textContent=t('시간과 공간의 방 입장');}
+  if(distance>3){armed=true;if(!pending)gate.textContent=t('시간과 공간의 소원방 입장');}
   if(armed&&!pending&&!document.querySelector('dialog[open]')&&crossingPersonalGate(nearby,p[0],p[2]))void enter(nearby);
  }};
 }

@@ -3,7 +3,7 @@ import{guideCourses,guideCourse,guideDestination,atGuideDestination,enabledGuide
 import{GuideSession}from'./guide-session';import{guideContent}from'./guide-content';
 import{guideMonk}from'./guide-monk';import{guideVoice}from'./guide-voice';
 import type{PracticeEvent,PracticeKind}from'./practice-events';import{t,locale}from'./locales';import'./guided-visit.css';
-interface Options{app:Awaited<ReturnType<typeof createTemple>>;canvas:HTMLCanvasElement;walk:()=>void;map:(id:string)=>void;offering:()=>void;volume:()=>number;stopOtherAudio:()=>void}
+interface Options{app:Awaited<ReturnType<typeof createTemple>>;canvas:HTMLCanvasElement;walk:()=>void;visitMainHall:()=>void;map:(id:string)=>void;offering:()=>void;volume:()=>number;stopOtherAudio:()=>void}
 export function guidedVisit(o:Options){
  const session=new GuideSession(),voice=guideVoice(o.volume);let arrived=false,suspended=false,lastPoll=0,pending:'prayer'|PracticeKind|null=null,run='',offeringPending=false,travelExpanded=false;
  const welcome=document.createElement('aside');welcome.id='guide-welcome';welcome.hidden=true;
@@ -18,9 +18,39 @@ export function guidedVisit(o:Options){
  function stopOwnedPractice(){if(pending||run)o.app.stopPractice();clearPending();}
  const lockReason=document.createElement('small');lockReason.id='practice-lock-reason';lockReason.textContent=t('안내창에서 선택');lockReason.hidden=true;document.querySelector('#practice-open')?.append(lockReason);
  function lockPractice(on:boolean){const b=document.querySelector<HTMLButtonElement>('#practice-open');if(b){b.disabled=on;b.title=on?t('스님 안내창에서 수행을 선택하세요.'):t('수행');if(on)b.setAttribute('aria-describedby',lockReason.id);else b.removeAttribute('aria-describedby');}lockReason.hidden=!on;}
- function exit(){lockPractice(false);stopOwnedPractice();session.exit();voice.stop();card.hidden=true;welcome.hidden=true;choice.close();document.body.classList.remove('guide-active');delete document.body.dataset.guidePlace;bubbleActor.set(null,false,'');announcement.textContent='';lastAnnouncement='';o.canvas.focus();}
- function open(){stopOwnedPractice();o.app.stopPractice();welcome.hidden=true;document.querySelector<HTMLDialogElement>('#menu-panel')?.close();voice.stop();o.stopOtherAudio();if(!choice.open)choice.showModal();}
- function start(id:GuideCourseId){stopOwnedPractice();session.start(id);travelExpanded=false;if(brief.checked)session.advance(false);choice.close();welcome.hidden=true;o.walk();document.querySelector<HTMLElement>('#visit-guide')!.hidden=true;arrived=atGuideDestination(id,o.app.settings.visitor);render(!brief.checked);const h=card.querySelector('h2')!;h.tabIndex=-1;h.focus({preventScroll:true});}
+ const shortcut=document.createElement('aside');shortcut.id='first-hall-shortcut';shortcut.hidden=true;
+ const hideShortcut=()=>{shortcut.hidden=true;};
+ button(shortcut,'first-hall-go','대웅전 둘러보기',()=>{hideShortcut();o.visitMainHall();});
+ const dismissShortcut=button(shortcut,'first-hall-dismiss','×',hideShortcut);dismissShortcut.setAttribute('aria-label',t('닫기'));
+ document.body.append(shortcut);
+ window.addEventListener('sasa:relocate',hideShortcut);
+ let firstWelcome=false;
+ let welcomeRemaining=5000,welcomeStarted=0,welcomeTimer=0,pointing=false;
+ function pauseWelcome(){
+  if(!welcomeTimer)return;
+  window.clearTimeout(welcomeTimer);welcomeTimer=0;
+  welcomeRemaining=Math.max(0,welcomeRemaining-(performance.now()-welcomeStarted));
+ }
+ function resumeWelcome(){
+  if(welcomeTimer||welcome.hidden||document.hidden||pointing||welcome.contains(document.activeElement))return;
+  welcomeStarted=performance.now();
+  welcomeTimer=window.setTimeout(()=>{
+   welcomeTimer=0;welcomeRemaining=0;
+   if(!welcome.hidden&&!pointing&&!welcome.contains(document.activeElement)&&!document.hidden){
+    welcome.hidden=true;if(firstWelcome)shortcut.hidden=false;
+   }
+  },welcomeRemaining);
+ }
+ function hideWelcome(){hideShortcut();pauseWelcome();welcome.hidden=true;pointing=false;}
+ welcome.addEventListener('pointerenter',()=>{pointing=true;pauseWelcome();});
+ welcome.addEventListener('pointerleave',()=>{pointing=false;resumeWelcome();});
+ welcome.addEventListener('pointercancel',()=>{pointing=false;resumeWelcome();});
+ welcome.addEventListener('focusin',pauseWelcome);
+ welcome.addEventListener('focusout',()=>queueMicrotask(resumeWelcome));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseWelcome();else resumeWelcome();});
+ function exit(){lockPractice(false);stopOwnedPractice();session.exit();voice.stop();card.hidden=true;hideWelcome();choice.close();document.body.classList.remove('guide-active');delete document.body.dataset.guidePlace;bubbleActor.set(null,false,'');announcement.textContent='';lastAnnouncement='';o.canvas.focus();}
+ function open(){stopOwnedPractice();o.app.stopPractice();hideWelcome();document.querySelector<HTMLDialogElement>('#menu-panel')?.close();voice.stop();o.stopOtherAudio();if(!choice.open)choice.showModal();}
+ function start(id:GuideCourseId){stopOwnedPractice();session.start(id);travelExpanded=false;if(brief.checked)session.advance(false);choice.close();hideWelcome();o.walk();document.querySelector<HTMLElement>('#visit-guide')!.hidden=true;arrived=atGuideDestination(id,o.app.settings.visitor);render(!brief.checked);const h=card.querySelector('h2')!;h.tabIndex=-1;h.focus({preventScroll:true});}
  const brief=document.createElement('input');brief.type='checkbox';brief.id='guide-brief';try{brief.checked=localStorage.getItem('sasa:guide-brief')==='1';}catch{}const briefLabel=document.createElement('label');briefLabel.className='guide-brief';briefLabel.append(brief,document.createTextNode(t('설명 건너뛰기')));choice.append(briefLabel);brief.onchange=()=>{try{localStorage.setItem('sasa:guide-brief',brief.checked?'1':'0');}catch{}};
  const choices=document.createElement('div');choices.className='guide-choices';choice.append(choices);
  for(const c of guideCourses)button(choices,'guide-course-'+c.id,c.label,()=>start(c.id),!enabledGuideCourses.includes(c.id));
@@ -82,7 +112,9 @@ export function guidedVisit(o:Options){
  window.addEventListener('sasa:space',event=>{suspended=(event as CustomEvent).detail==='private';voice.stop();bubbleActor.pause(suspended);if(!suspended&&session.course)render();else card.hidden=true;});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)voice.stop();});window.addEventListener('blur',()=>voice.stop());
  document.querySelector('#master-mute')?.addEventListener('change',()=>voice.level());document.querySelector('#audio-volume')?.addEventListener('input',()=>voice.level());
- window.addEventListener('sasa:lotus-entry',()=>{welcome.hidden=false;document.querySelector<HTMLElement>('#visit-guide')!.hidden=true;});
+ window.addEventListener('sasa:lotus-entry',()=>{pauseWelcome();welcomeRemaining=5000;welcome.hidden=false;
+  try{firstWelcome=localStorage.getItem('sasa:first-hall')!=='1';localStorage.setItem('sasa:first-hall','1');}catch{firstWelcome=true;}
+  document.querySelector<HTMLElement>('#visit-guide')!.hidden=true;resumeWelcome();});
  o.app.scene.onBeforeRenderObservable.add(()=>{
   if(performance.now()-lastPoll<250)return;lastPoll=performance.now();
   if(!session.course||suspended)return;const next=atGuideDestination(session.course,o.app.settings.visitor);if(next!==arrived){arrived=next;if(!next&&run)stopOwnedPractice();render();}updateDistance();

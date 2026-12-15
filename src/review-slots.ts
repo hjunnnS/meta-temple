@@ -1,3 +1,4 @@
+import {hallOfferingSlots,hallOfferingZones} from './hall-offering-slots.ts';
 import { fixedSlots, layoutDraft, type Slot } from './contracts.ts';
 export interface ReviewSlot extends Slot { installationId:string|null; owned:boolean;name?:string;text?:string;reserved?:boolean }
 export function parseReviewSlots(data:unknown, zoneId:string,service=false):ReviewSlot[]{
@@ -5,7 +6,8 @@ export function parseReviewSlots(data:unknown, zoneId:string,service=false):Revi
  if(d?.schemaVersion!==1||d.layoutVersion!==layoutDraft.version||d.templeId!=='sample:sasa'||d.zoneId!==zoneId||
   d.coordinateSystem?.units!=='metre'||d.coordinateSystem.up!=='+Y'||d.coordinateSystem.north!=='+Z'||d.coordinateSystem.rotation!=='radian'||!Array.isArray(d.slots))throw Error('슬롯 규격 또는 배치 버전을 확인해 주세요.');
  const ids=new Set<string>(), installations=new Set<string>();
- const expected=new Map(fixedSlots().filter(s=>s.zoneId===zoneId).map(s=>[s.id,s]));
+ const catalogue=service&&hallOfferingZones.some(zone=>zone===zoneId)?hallOfferingSlots():fixedSlots();
+ const expected=new Map(catalogue.filter(s=>s.zoneId===zoneId).map(s=>[s.id,s]));
  if(!expected.size||expected.size!==d.slots.length)throw Error('구역 자리 수 불일치');
  return d.slots.map(s=>{
   const id=s.slotId,p=s.position,a=s.sampleInstallation as Record<string,unknown>|undefined;

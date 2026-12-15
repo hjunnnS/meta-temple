@@ -7,7 +7,7 @@ import{Color3}from'@babylonjs/core/Maths/math.color';
 import{StandardMaterial}from'@babylonjs/core/Materials/standardMaterial';
 import{DynamicTexture}from'@babylonjs/core/Materials/Textures/dynamicTexture';
 import{hallCeiling,hallCeilingLanterns}from'./hall-ceiling-layout';
-import{t}from'./locales';
+import {ceilingOfferingSlots} from './hall-offering-slots';
 /** Fixed grouped geometry; no per-lamp nodes, shadows, lights or frame callbacks. */
 export function createHallCeiling(scene:Scene){
  const slots=hallCeilingLanterns(),batches:Mesh[]=[];
@@ -32,15 +32,54 @@ export function createHallCeiling(scene:Scene){
  const bottom=B.CreateCylinder('hall-ceiling-bottom-source',{diameter:.16,height:.035,tessellation:10},scene);bottom.position.y=-.29;const hoops=Mesh.MergeMeshes([top,bottom],true,true)!;
  const upper=B.CreateCylinder('hall-ceiling-upper-thread',{diameter:.009,height:.35,tessellation:4},scene);upper.position.y=.485;
  const lower=B.CreateCylinder('hall-ceiling-lower-thread',{diameter:.008,height:.11,tessellation:4},scene);lower.position.y=-.345;const threads=Mesh.MergeMeshes([upper,lower],true,true)!;
- const tagTexture=new DynamicTexture('hall-ceiling-common-tag',{width:128,height:256},scene,false),tc=tagTexture.getContext()as CanvasRenderingContext2D;tc.fillStyle='#f4edd9';tc.fillRect(0,0,128,256);tc.strokeStyle='#af7768';tc.lineWidth=3;tc.strokeRect(9,9,110,238);tc.fillStyle='#455044';tc.textAlign='center';const chars=Array.from(t('연등')),size=Math.min(42,175/chars.length),step=size+3,start=(256-chars.length*step)/2+size;tc.font=size+'px serif';chars.forEach((ch,i)=>tc.fillText(ch,64,start+i*step));tagTexture.update();
- const tagMaterial=new StandardMaterial('hall-ceiling-tag',scene);tagMaterial.diffuseTexture=tagTexture;tagMaterial.emissiveTexture=tagTexture;tagMaterial.emissiveColor.setAll(.16);tagMaterial.backFaceCulling=false;tagMaterial.specularColor=Color3.Black();
- const tag=B.CreatePlane('hall-ceiling-tag-source',{width:.105,height:.29,sideOrientation:Mesh.DOUBLESIDE},scene);tag.position.y=-.545;tag.bakeCurrentTransformIntoVertices();
- const templates=[core,flower,calyx,hoops,threads,tag];templates.forEach(m=>{m.isVisible=false;m.isPickable=false;});
+ const templates=[core,flower,calyx,hoops,threads];templates.forEach(m=>{m.isVisible=false;m.isPickable=false;});
  function batch(source:Mesh,name:string,items:typeof slots,material:StandardMaterial){const mesh=source.clone('hall-ceiling-'+name,null,false)!;mesh.makeGeometryUnique();mesh.material=material;mesh.isVisible=true;mesh.isPickable=false;mesh.metadata={hallCeiling:true,component:name,count:items.length};mesh.thinInstanceSetBuffer('matrix',Float32Array.from(items.flatMap(s=>Array.from(Matrix.Translation(...s.position).m))),16,true);mesh.thinInstanceRefreshBoundingInfo(true);mesh.freezeWorldMatrix();batches.push(mesh);return mesh;}
  for(let i=0;i<3;i++){const items=slots.filter(s=>s.colour===i);batch(core,'core-'+i,items,cores[i]);batch(flower,'petals-'+i,items,petals[i]);}
- batch(calyx,'calyx',slots,green);batch(hoops,'hoops',slots,ring);batch(threads,'threads',slots,cord);batch(tag,'tags',slots,tagMaterial);
+ batch(calyx,'calyx',slots,green);batch(hoops,'hoops',slots,ring);batch(threads,'threads',slots,cord);
+ const sellable=new Set(ceilingOfferingSlots().map(slot=>slot.id));
+ for(const mesh of batches.filter(m=>m.name.startsWith('hall-ceiling-core-'))){
+  const colour=Number(mesh.name.at(-1));
+  mesh.metadata.applicationIds=slots.filter(slot=>slot.colour===colour).map(slot=>{
+   const id=slot.id.replace('common:daeung-ceiling:', 'sample:Z09:lantern:');
+   return sellable.has(id)?id:undefined;
+  });
+  mesh.thinInstanceEnablePicking=true;mesh.isPickable=true;
+ }
+ const marks=new Map<string,{highlight:Mesh;tag?:Mesh;name?:string}>();
+ const amber=new StandardMaterial('hall-offering-lit',scene);
+ amber.diffuseColor=Color3.FromHexString('#f0b75a');amber.emissiveColor=Color3.FromHexString('#c17427');
+ function setOfferings(items:readonly {id:string;installationId?:string|null;name?:string|null}[]){
+  const active=new Map(items.filter(s=>sellable.has(s.id)&&s.installationId).map(s=>[s.id,s]));
+  for(const [id,value] of marks)if(!active.has(id)){
+   value.highlight.dispose();value.tag?.dispose(false,true);marks.delete(id);
+  }
+  for(const slot of ceilingOfferingSlots()){
+   const item=active.get(slot.id);if(!item)continue;
+   let marker=marks.get(slot.id);
+   if(!marker){
+    const highlight=B.CreateSphere('hall-offering-lit-'+slot.id,{diameter:.20,segments:8},scene);
+    highlight.position.set(slot.position[0],slot.position[1]-.30,slot.position[2]);
+    highlight.material=amber;highlight.isPickable=false;
+    marker={highlight};marks.set(slot.id,marker);
+   }
+   const name=item.name??'';
+   if(marker.name===name)continue;
+   marker.tag?.dispose(false,true);marker.tag=undefined;marker.name=name;
+   if(!name)continue;
+   const tag=B.CreatePlane('hall-offering-name-'+slot.id,{width:.38,height:.24,sideOrientation:Mesh.DOUBLESIDE},scene);
+   tag.position.set(slot.position[0],slot.position[1]-.54,slot.position[2]);
+   tag.metadata={applicationId:slot.id};
+   const texture=new DynamicTexture('hall-owner-name',{width:256,height:128},scene,false),ctx=texture.getContext() as CanvasRenderingContext2D;
+   ctx.fillStyle='#f4edd9';ctx.fillRect(0,0,256,128);
+   ctx.fillStyle='#34463b';ctx.font='32px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText(name,128,64,228);texture.update();
+   const mat=new StandardMaterial('hall-owner-tag',scene);
+   mat.diffuseTexture=texture;mat.emissiveTexture=texture;mat.emissiveColor.setAll(.3);tag.material=mat;
+   marker.tag=tag;
+  }
+ }
  // Fine horizontal wires are anchored just below the existing main-hall beams.
  const wires=B.CreateLineSystem('hall-ceiling-support-wires',{lines:Array.from({length:hallCeiling.rows},(_,row)=>{const z=hallCeiling.front+row*hallCeiling.rowPitch;return[new Vector3(-13.08,hallCeiling.wireY,z),new Vector3(13.08,hallCeiling.wireY,z)];})},scene);wires.color=Color3.FromHexString('#8e8063');wires.isPickable=false;
- scene.metadata={...scene.metadata,hallCeiling:{count:slots.length,batches:batches.length,centralHalfWidth:1.8,bodyY:hallCeiling.bodyY,lowestY:hallCeiling.bodyY+hallCeiling.tagBottom,backZ:Math.max(...slots.map(s=>s.position[2]))}};
- return{batches,time(night:boolean){for(const m of petals)m.emissiveColor=m.diffuseColor.scale(night?.60:.23);for(const m of cores)m.emissiveColor=m.diffuseColor.scale(night?.95:.48);green.emissiveColor=green.diffuseColor.scale(night?.34:.16);ring.emissiveColor=ring.diffuseColor.scale(night?.7:.12);tagMaterial.emissiveColor.setAll(night?.35:.16);}};
+ scene.metadata={...scene.metadata,hallCeiling:{count:slots.length,batches:batches.length,centralHalfWidth:1.8,bodyY:hallCeiling.bodyY,lowestY:hallCeiling.bodyY-.40,backZ:Math.max(...slots.map(s=>s.position[2]))}};
+ return{batches,setOfferings,time(night:boolean){for(const m of petals)m.emissiveColor=m.diffuseColor.scale(night?.60:.23);for(const m of cores)m.emissiveColor=m.diffuseColor.scale(night?.95:.48);green.emissiveColor=green.diffuseColor.scale(night?.34:.16);ring.emissiveColor=ring.diffuseColor.scale(night?.7:.12);}};
 }

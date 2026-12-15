@@ -1,3 +1,4 @@
+import {verificationToken,verificationUrl} from './m10-mailbox.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {setTimeout as wait} from 'node:timers/promises';
@@ -16,10 +17,16 @@ async function api(path,{body,cookie='',status=200}={}){
 const cards=(await api('yeonhwa/packages')).data.packages;
 assert.deepEqual(cards.map(p=>[p.units,p.amountKrw]),[[7,1000],[21,2800],[49,6300],[108,13000],[216,25000],[432,48000],[1080,115000]]);
 assert.equal(cards.at(-1).trialCandidate,true);
-const credentials=()=>({username:'qa_'+randomUUID().slice(0,8),password:randomUUID()});
+const credentials=()=>({email:randomUUID()+'@example.test',password:randomUUID()});
+async function register(body){
+ const result=await api('auth/email-register',{body});
+ const token=verificationToken(await verificationUrl(body.email));
+ await api('auth/email-verify',{body:{token}});
+ return result;
+}
 const visitor=credentials();
-const {cookie}=await api('auth/register',{body:visitor});
-const other=(await api('auth/register',{body:credentials()})).cookie;
+const {cookie}=await register(visitor);
+const other=(await register(credentials())).cookie;
 await api('yeonhwa/wallet',{status:401});
 await api('trade/yeonhwa-install',{body:{holdId:randomUUID()},status:401});
 const charge=(units,requestId=randomUUID())=>({packageId:'yeonhwa-'+units,revision:1,requestId});
@@ -81,7 +88,7 @@ for(const [kind,days] of [['lantern',365],['votive',108],['memorial',49],['wish-
  assert.equal(item.amountYeonhwa,offer.priceYeonhwa);
  assert.equal(Date.parse(item.endsAt)-Date.parse(item.startsAt),days*86400000);
 }
-const reopened=(await api('auth/signin',{body:visitor})).cookie;
+const reopened=(await api('auth/email-signin',{body:visitor})).cookie;
 const wallet=(await api('yeonhwa/wallet',{cookie:reopened})).data;
 assert.equal(wallet.balance,630);
 assert.equal(wallet.entries.filter(e=>e.kind==='test_charge').length,1);

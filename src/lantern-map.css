@@ -16,3 +16,35 @@
 #reception-panel form label[hidden]{display:none}
 
 #reception-panel .lantern-seats button[data-status=free]{border:2px solid #508365;border-top:5px solid var(--dye);background:#fffdf3;min-height:52px}#reception-panel .lantern-seats button[data-status=reserved]{background:repeating-linear-gradient(135deg,#e5e5de,#e5e5de 5px,#d6d9d1 5px,#d6d9d1 8px)}#reception-panel .lantern-seats button[data-status=occupied]{background:#d6dbd5;color:#4b5e51}#reception-panel .lantern-seats button[aria-pressed=true]{background:#28503b;color:#fff;border:3px solid #d2ab53}#reception-panel .lantern-seats button[aria-pressed=true] strong:before{content:'✓ ';font-weight:bold}.lantern-seat-preview{padding:9px;border:1px solid #b2bd9e;background:#eef0df;border-radius:6px;font-size:13px}
+
+.fixture-seat-map{margin-block:8px;padding:12px;border-radius:8px;background:#faf5e9;color:#273c32}
+.fixture-seat-map h3{margin:0 0 10px;font:600 18px serif}
+.fixture-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.fixture-seat-map .fixture-group{display:grid;gap:4px;margin:0;text-align:left;padding:8px;min-height:72px;background:#fff9eb;color:#273c32}
+.fixture-mini{display:flex;align-items:center;justify-content:space-evenly;gap:2px;padding:4px;background:#e1d1b4;border-bottom:4px solid #957655}
+.fixture-mini .fixture-seat-icon{width:7px;height:10px;border-width:1px}
+.fixture-frame{margin-top:8px;padding:6px;background:#dfd0b3;border:2px solid #a48563;border-radius:6px}
+.fixture-row{display:grid;grid-template-columns:repeat(var(--fixture-columns),minmax(46px,1fr));gap:4px;overflow-x:auto;padding:4px 2px;border-bottom:3px solid #927352}
+.fixture-row:last-child{border-bottom:0}
+.fixture-seat-map .fixture-row button{display:grid;justify-items:center;align-content:center;gap:2px;margin:0;padding:3px;min-height:58px;border:2px solid #5b8669;background:#fffaf0;color:#273c32}
+.fixture-row small,.fixture-row strong{font-size:.72rem;text-align:center;overflow-wrap:anywhere}
+.fixture-seat-map .fixture-row button[data-status=reserved]{border-color:#82724d;background:#eee1bd}
+.fixture-seat-map .fixture-row button[data-status=occupied]{border-color:#797d74;background:#e0e1d8}
+.fixture-seat-map .fixture-row button[aria-pressed=true]{border-color:#cfaf62;background:#264e3d;color:white}
+.fixture-seat-icon{display:block;width:19px;height:19px;background:#c58947;border:2px solid #825530;border-radius:3px}
+[data-kind=votive] .fixture-seat-icon{height:14px;margin-top:5px;background:#6e9381;border-radius:45% 45% 48% 48%;box-shadow:inset 0 4px #edc662}
+[data-kind=memorial] .fixture-seat-icon{border-radius:50%;background:#efc7bd;border-color:#a9686f}
+[data-kind=candle] .fixture-seat-icon{width:10px;background:#fff6d2;border-color:#ae8045;border-top:5px solid #e5a245}
+
+#reception-panel .lantern-plan{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#reception-panel .lantern-plan .lantern-group{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:8px;min-height:62px}
+.lantern-group .fixture-mini{grid-column:1/-1}
+.fixture-mini.lantern-mini{border-bottom:0;border-top:2px solid #957655;background:#f1e3c9;padding:7px 6px 4px}
+.fixture-seat-icon.lantern-seat-icon{position:relative;width:24px;height:19px;margin-top:4px;border:1px solid #794841;border-radius:37% 37% 49% 49%;background:repeating-linear-gradient(90deg,transparent 0 28%,#65353833 29% 34%,transparent 35% 46%),radial-gradient(ellipse at 50% 28%,#fff9d9,var(--dye) 65%);box-shadow:inset 0 -3px #60393642}
+.lantern-seat-icon::before,.lantern-seat-icon::after{content:"";position:absolute;left:30%;right:30%;height:2px;background:#866343;border-radius:2px}
+.lantern-seat-icon::before{top:-3px}.lantern-seat-icon::after{bottom:-3px}
+.fixture-mini .lantern-seat-icon{width:13px;height:11px}
+#reception-panel .lantern-seats button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:61px}
+.fixture-seat-icon[data-status=reserved]{opacity:.65;filter:saturate(.45)}
+.fixture-seat-icon[data-status=occupied]{opacity:.52;filter:grayscale(.75)}
+#reception-panel .offering-slot-map button:focus-visible{outline:3px solid #356440;outline-offset:-3px}

@@ -18,7 +18,7 @@ async function request<T>(path:string,body?:object):Promise<T>{
 export const yeonhwaAmount=(units:number)=>units.toLocaleString(locale)+' '+t('연화');
 export const readYeonhwa=()=>request<Wallet>('wallet');
 
-export async function showTrialCharge(parent:HTMLElement,onCharged:()=>Promise<void>){
+export async function showTrialCharge(parent:HTMLElement,onCharged:()=>Promise<void>,offering?:{units:number;balance:number}){
  const {packages}=await request<{packages:ChargePackage[]}>('packages');
  if(!parent.isConnected)return;
 
@@ -37,7 +37,23 @@ export async function showTrialCharge(parent:HTMLElement,onCharged:()=>Promise<v
  }
  const message=document.createElement('p');
  message.textContent=t('시험 충전 · 실제 청구 없음');
- section.append(message,picker,charge,result);
+ const estimate=document.createElement('p');estimate.className='yeonhwa-estimate';estimate.setAttribute('aria-live','polite');
+ let balance=offering?.balance??0;
+ if(offering){
+  const recommended=packages.find(pack=>pack.units+balance>=offering.units);
+  if(recommended)picker.value=recommended.id;
+ }
+ function estimateBalance(){
+  const pack=packages.find(item=>item.id===picker.value);
+  if(!offering||!pack)return;
+  const next=balance+pack.units-offering.units;
+  estimate.textContent=t('이번 봉헌')+' '+yeonhwaAmount(offering.units)+' · '+
+   (next>=0?t('봉헌 후 예상 잔액')+' '+yeonhwaAmount(next):t('충전 후에도 부족한 연화')+' '+yeonhwaAmount(-next));
+ }
+ picker.addEventListener('change',estimateBalance);estimateBalance();
+ section.append(message,picker);
+ if(offering)section.append(estimate);
+ section.append(charge,result);
  parent.append(section);
 
  let pending:{requestId:string;packageId:string;revision:number}|undefined;
@@ -50,6 +66,7 @@ export async function showTrialCharge(parent:HTMLElement,onCharged:()=>Promise<v
   try{
    const wallet=await request<{balance:number}>('test-charge',pending);
    pending=undefined;
+   balance=wallet.balance;estimateBalance();
    result.textContent=t('충전 완료')+' · '+yeonhwaAmount(wallet.balance);
    try{await onCharged();}catch{result.textContent+=' · '+t('화면을 다시 확인해 주세요.');}
   }catch(error){

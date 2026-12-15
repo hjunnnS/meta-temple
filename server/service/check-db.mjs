@@ -1,3 +1,4 @@
+import {hallOfferingSlots} from '../../src/hall-offering-slots.ts';
 // Run against the isolated local M3 database after npm run service.
 import assert from 'node:assert/strict';
 import {fixedSlots} from '../../src/contracts.ts';
@@ -5,7 +6,7 @@ import {migrate,pool} from './database.mjs';
 try{
  await Promise.all([migrate(),migrate()]);
  const slots=await pool.query('SELECT id,x,y,z,rotation_y,kind FROM slots');
- const layout=new Map(fixedSlots().map(slot=>[slot.id,slot]));
+ const layout=new Map([...fixedSlots(),...hallOfferingSlots()].map(slot=>[slot.id,slot]));
  assert.equal(slots.rowCount,layout.size);
  for(const row of slots.rows){
   const s=layout.get(row.id);assert.deepEqual([row.x,row.y,row.z],s.position);assert.equal(row.rotation_y,s.rotationY);assert.equal(row.kind,s.accepts);

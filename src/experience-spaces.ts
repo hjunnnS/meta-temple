@@ -68,7 +68,7 @@ export async function placeExperienceSpaces(scene:Scene,parts:Mesh[],wood:Standa
  box('personal-gate-crossbeam',.44,.30,3.55,g.x,3.08,g.z,wood);
  const gateRoof=MeshBuilder.CreateCylinder('personal-gate-roof',{diameterBottom:5,diameterTop:1.8,height:.58,tessellation:4},scene);
  gateRoof.rotation.y=Math.PI/4;gateRoof.scaling.x=.60;gateRoof.position.set(g.x,3.49,g.z);gateRoof.material=roof;parts.push(gateRoof);
- plaque('시간과 공간의 방',g.x-.245,2.76,g.z,Math.PI/2,2.3);
+ plaque('시간과 공간의 소원방',g.x-.245,2.76,g.z,Math.PI/2,2.3);
  personalGateEffects(scene);
  const aura=new StandardMaterial('auxiliary-gate-glow',scene);aura.diffuseColor=Color3.Black();aura.emissiveColor=new Color3(.48,.38,.72);aura.disableLighting=true;aura.alpha=.42;
  for(const site of personalGates.filter(g=>g.auxiliary)){
@@ -78,7 +78,7 @@ export async function placeExperienceSpaces(scene:Scene,parts:Mesh[],wood:Standa
   }
   box('personal-gate-crossbeam',.38,.22,2.95,site.x,2.75,site.z,stone);
   box('personal-gate-cap',.52,.16,3.15,site.x,2.94,site.z,stone);
-  plaque('시간과 공간의 방',site.x-.21,2.49,site.z,Math.PI/2,1.85);
+  plaque('시간과 공간의 소원방',site.x-.21,2.49,site.z,Math.PI/2,1.85);
   const glow=MeshBuilder.CreateTube('personal-gate-soft-aura',{path:[new Vector3(site.x-.16,.19,site.z-1.01),new Vector3(site.x-.16,2.58,site.z-1.01),new Vector3(site.x-.16,2.58,site.z+1.01),new Vector3(site.x-.16,.19,site.z+1.01)],radius:.015,tessellation:6},scene);glow.material=aura;glow.isPickable=false;glow.metadata={privateGateId:site.id};parts.push(glow);
  }
  scene.metadata={...scene.metadata,personalGates:personalGates.map(g=>({...g}))};

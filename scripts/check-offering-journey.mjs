@@ -1,6 +1,8 @@
+import {registerAndVerify} from './m10-mailbox.mjs';
 import {serviceControl} from './service-ui-controls.mjs';
-import {origin} from './local-candidate.mjs';
+import {origin,mailbox} from './local-candidate.mjs';
 // Run against the local candidate. No checkout is performed.
+process.env.SASA_TEST_MAIL??=mailbox;
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 
@@ -12,7 +14,7 @@ try {
   const context=await browser.newContext({locale:'ko-KR',reducedMotion:'reduce',viewport:{width:320,height:720}});
   try {
    const page=await context.newPage();
-   const username='qa_'+randomUUID().replaceAll('-','').slice(0,18);
+   const email=randomUUID()+'@example.test';
    const attempts=[];
    page.on('request',r=>{if(r.url().endsWith('/trade/enter'))attempts.push(r.postDataJSON());});
    page.on('pageerror',e=>console.error(e.name));
@@ -35,8 +37,9 @@ try {
     assert(await row.evaluate(el=>el===document.activeElement));await page.keyboard.press('Enter');
     await panel.locator('.lantern-seats button:enabled').last().focus();await page.keyboard.press('Enter');
    }else{
-    const available=choice.locator('option:enabled');
-    await choice.selectOption(await available.last().getAttribute('value'));
+    const group=panel.locator('.fixture-group:enabled').first();
+    if(await group.isVisible())await group.click();
+    await panel.locator('.fixture-seat-map [data-slot]:enabled').first().click();
    }
    const selected=await choice.inputValue();
    let observer,watched;
@@ -62,15 +65,8 @@ try {
    await panel.getByRole('button',{name:'이 자리에 예약'}).click();
    assert.equal((await guest).status(),401);
    const account=page.locator('dialog[open] .password-login');
-   await account.locator('[data-mode=register]').click();
-   await account.locator('[name=username]').fill(username);
-   const secret=randomUUID();
-   for(const field of ['password','repeat'])await account.locator('[name='+field+']').fill(secret);
-   await account.locator('[type=submit]').click();
-   await account.locator('code').waitFor();
-   assert.equal(attempts.length,1);
    const resumed=page.waitForResponse(r=>r.url().endsWith('/trade/enter'));
-   await account.locator('[data-done]').click();
+   await registerAndVerify(page,account,email,randomUUID());
    assert((await resumed).ok());
    const cancel=panel.getByRole('button',{name:'예약 취소'});
    await cancel.waitFor();

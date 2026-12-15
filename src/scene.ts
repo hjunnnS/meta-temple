@@ -1,3 +1,6 @@
+import {lanternBody} from './lantern-body';
+import {ceilingOfferingSlots,wallOfferingCells} from './hall-offering-slots';
+import {createOfficeOfferings} from './office-offerings';
 import {createHallCeiling} from './hall-ceiling';
 import {createVotiveWalls} from './votive-wall';
 import {personalVotiveAnchor} from './votive-wall-layout';
@@ -163,6 +166,7 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
  const serverLayout=serviceMode||import.meta.env.MODE==='review';
  const reviewSlots=new Map<string,ReviewSlot>();
  const applicationSlots=new Map<string,{kind:Offering;point:Vector3;parts:Mesh[]}>();
+ let onReceptionProduct:(kind:Offering)=>void=()=>{};
  let onSlotClick:(id:string)=>void=()=>{};
  function applicationSlot(id:string,kind:Offering,point:Vector3,parts:Mesh[]=[]){
   for(const mesh of parts)mesh.metadata={...mesh.metadata,applicationId:id};
@@ -175,6 +179,7 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
    mesh.isVisible&&mesh.isPickable);
   if(!pick?.pickedPoint||Vector3.DistanceSquared(camera.position,pick.pickedPoint)>24*24)return;
   const metadata=pick.pickedMesh?.metadata;
+  if(metadata?.receptionProduct){onReceptionProduct(metadata.receptionProduct);return;}
   const id=metadata?.applicationId??metadata?.applicationIds?.[pick.thinInstanceIndex];
   if(!id)return;
   const slot=reviewSlots.get(id);
@@ -1084,7 +1089,17 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
   collision.position.set(x,2.4,z);collision.isVisible=false;
   staticMeshes.push(collision);
  }
- await checkpoint(62);furnishHall(scene,staticMeshes,wood,painted);await checkpoint();createVotiveWalls(scene,wood);await checkpoint();const hallCeiling=createHallCeiling(scene);await checkpoint();
+ await checkpoint(62);if(serviceMode)staticMeshes.push(createOfficeOfferings(scene,wood));furnishHall(scene,staticMeshes,wood,painted);await checkpoint();createVotiveWalls(scene,wood);await checkpoint();const hallCeiling=createHallCeiling(scene);await checkpoint();
+ for(const slot of ceilingOfferingSlots())applicationSlot(slot.id,'lantern',Vector3.FromArray([...slot.position]));
+ for(const {slot,wall} of wallOfferingCells()){
+  const lamp=createLotusVotive(scene,slot.id,slot.position,slot.rotationY,.11,{scale:wall.scale,labelScale:.50,labelY:-.02});
+  lamp.setState({lit:false,hideUnnamed:true});
+  const touch=MeshBuilder.CreateBox(slot.id+'-touch',{width:.23,height:.24,depth:.24},scene);
+  touch.parent=lamp.root;touch.position.y=.064;touch.visibility=0;lamp.parts.push(touch);
+  votiveModels.set(slot.id,lamp);glow.addIncludedOnlyMesh(lamp.parts[2]);
+  applicationSlot(slot.id,'votive',Vector3.FromArray([...slot.position]).add(new Vector3(0,.08,0)),lamp.parts);
+ }
+
  // Merge static geometry by material. Shadow lists are rebuilt to avoid disposed casters.
  const forestLighting=forestLamps(scene,staticMeshes);
  const restingDog=templeDog(scene);for(const mesh of restingDog.getChildMeshes())shadows.addShadowCaster(mesh);
@@ -1202,6 +1217,8 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
  const hanjiTexture=new Texture('/textures/hanji-fibres-generated-v1.png',scene);
  // Three shape-specific UV mappings share the approved optical model and five dyes.
  const lanternMaterials=Array.from({length:15},(_,i)=>createHanjiMaterial(scene,`hanji-${i}`,palette[Math.floor(i/3)],i%3===2?1:8,undefined,hanjiTexture));
+ const officeLantern=scene.getMeshByName('office-display-lantern');
+ if(officeLantern)officeLantern.material=lanternMaterials[2];
  const ownedMaterials=Array.from({length:15},(_,i)=>createHanjiMaterial(scene,`owned-hanji-${i}`,palette[Math.floor(i/3)],i%3===2?1:8,undefined,hanjiTexture));
  const haloMat=mat('selection-marker','#ffcb65',.6);
  const auraTexture=new DynamicTexture('owned-soft-aura',{width:128,height:128},scene,false);
@@ -1270,12 +1287,13 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
   selectedOffering=id;
   const s=id?reviewSlots.get(id):null;
   selectionBand.setEnabled(!!s?.owned&&!!s.installationId);
-  if(s?.owned){const point=s.accepts==='votive'?applicationSlots.get(s.id)?.point:undefined;selectionBand.position.copyFrom(point??Vector3.FromArray([...offeringDisplayPosition(s)]));selectionBand.position.y+=s.accepts==='lantern'?-.5:.02;selectionBand.scaling.setAll(s.accepts==='votive'?.27:1);}
+  if(s?.owned){const point=s.accepts==='votive'||s.id.startsWith('sample:Z09:')?applicationSlots.get(s.id)?.point:undefined;selectionBand.position.copyFrom(point??Vector3.FromArray([...offeringDisplayPosition(s)]));selectionBand.position.y+=s.accepts==='lantern'?-.5:.02;selectionBand.scaling.setAll(s.accepts==='votive'?.27:1);}
  }
  const claimedSlots=new Set<string>(serviceMode?fixedSlots().map(s=>s.id):import.meta.env.MODE==='review'?['sample:Z02:lantern:0023','sample:Z02:lantern:0002']:[]);
  function applyReviewSlots(slots:ReviewSlot[]){
   reviewSlots.clear();
   for(const slot of slots){reviewSlots.set(slot.id,slot);claimedSlots.add(slot.id);}
+  hallCeiling.setOfferings(slots);
   for(const [id,slot] of applicationSlots)if(slot.kind!=='lantern')refreshApplication(id);
   selectOffering(selectedOffering);rebuildLanterns(density);
  }
@@ -1288,39 +1306,27 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
   for(const mesh of lanternRoot.getChildMeshes())glow.removeIncludedOnlyMesh(mesh as Mesh);
   for(const mesh of lanternRoot.getChildMeshes())if(mesh.name.startsWith('owned-tag'))mesh.material?.dispose(false,true);tagTextures.clear();
   lanternRoot.dispose(false);lanternRoot=new TransformNode('lantern-samples',scene);ownerBodies=[];ownerHalos=[];sparkles=[];density=count;
-  if(serviceMode){names.clear();for(const s of reviewSlots.values())if(s.installationId&&s.name&&s.accepts==='lantern')names.set(Number(s.id.slice(-4)),s.name);}
+  if(serviceMode){names.clear();for(const s of reviewSlots.values())if(s.installationId&&s.name&&s.accepts==='lantern'&&s.id.startsWith('sample:Z02:'))names.set(Number(s.id.slice(-4)),s.name);}
   else for(const index of freeLanternIndices){
    const slot=lanternSlots(67)[index],record=readApplication(slot.id);
    if(record?.text)names.set(index,record.text);else names.delete(index);
   }
   const layout=new Map(canopyLanternSlots(count).map(slot=>[slot.id,slot]));
   for(const slot of reviewSlots.values()){
-   if(slot.accepts==='lantern'&&(Number(slot.id.slice(-4))<count||slot.owned))layout.set(slot.id,slot);
+   if(slot.accepts==='lantern'&&slot.id.startsWith('sample:Z02:')&&(Number(slot.id.slice(-4))<count||slot.owned))layout.set(slot.id,slot);
   }
   const slots=[...layout.values()].map(slot=>({...slot,position:lanternDisplayPosition(slot.position)}));
   const buckets=Array.from({length:15},()=>({matrices:[] as Matrix[],ids:[] as string[]}));
   canopyCapacity=slots.length;visibleLanternCount=slots.length;
   if(!slots.length){softLanternLight.set([]);marker=null;return;}
-  function body(name:string,type:number){
-   if(type===0){const a=MeshBuilder.CreateSphere(name,{diameter:.74,segments:24},scene);a.scaling.y=1.12;a.bakeCurrentTransformIntoVertices();return a;}
-   if(type===1)return MeshBuilder.CreateLathe(name,{shape:[new Vector3(.18,-.43,0),new Vector3(.39,-.22,0),new Vector3(.39,.22,0),new Vector3(.18,.43,0)],tessellation:8,cap:Mesh.NO_CAP,closed:true},scene);
-   const parts:Mesh[]=[];const core=MeshBuilder.CreateSphere(name+'-core',{diameter:.53,segments:16},scene);parts.push(core);
-   for(let ring=0;ring<2;ring++)for(let k=0;k<8;k++){
-    const angle=k*Math.PI/4+ring*Math.PI/8,positions:number[]=[],indices:number[]=[],uvs:number[]=[];
-    for(let j=0;j<=10;j++)for(let i=0;i<=8;i++){const t=j/10,u=(i/8-.5)*2;const w=.21*Math.sin(Math.PI*t);const radius=.10+.35*Math.sin(t*Math.PI*.67)+ring*.04;const y=-.30+t*.63-ring*.08;const radial=radius-.07*u*u*Math.sin(Math.PI*t);positions.push(Math.sin(angle)*radial+Math.cos(angle)*u*w,y,Math.cos(angle)*radial-Math.sin(angle)*u*w);uvs.push(i/8,t);}
-    for(let j=0;j<10;j++)for(let i=0;i<8;i++){const a=j*9+i;indices.push(a,a+9,a+1,a+1,a+9,a+10);}
-    const petal=new Mesh(name+'-petal',scene),data=new VertexData(),normals:number[]=[];VertexData.ComputeNormals(positions,indices,normals);data.positions=positions;data.normals=normals;data.indices=indices;data.uvs=uvs;data.applyToMesh(petal);parts.push(petal);
-   }
-   const lotus=Mesh.MergeMeshes(parts,true,true)!;lotus.scaling.set(.78,1,.78);lotus.bakeCurrentTransformIntoVertices();return lotus;
-  }
   for(const s of slots){const i=Number(s.id.split(':').at(-1));
    const p=Vector3.FromArray([...s.position]);const isOwn=reviewSlots.get(s.id)?.owned??(!claimedSlots.has(s.id)&&((OWNED_INDICES as readonly number[]).includes(i)||(applicationSlots.has(s.id)&&!!readApplication(s.id))));const type=i%3;
-   if(isOwn){const a=body(`owned-${i}`,type);a.name=`owned-${i}`;a.metadata={applicationId:s.id};a.position=p;a.rotation.y=s.rotationY;a.material=ownedMaterials[lanternColourIndex(s.position)*3+type];a.parent=lanternRoot;ownerBodies.push(a);lanternCasters.push(a);}else {
+   if(isOwn){const a=lanternBody(scene,`owned-${i}`,type);a.name=`owned-${i}`;a.metadata={applicationId:s.id};a.position=p;a.rotation.y=s.rotationY;a.material=ownedMaterials[lanternColourIndex(s.position)*3+type];a.parent=lanternRoot;ownerBodies.push(a);lanternCasters.push(a);}else {
     const bucket=buckets[lanternColourIndex(s.position)*3+type];
     bucket.matrices.push(Matrix.Translation(p.x,p.y,p.z));bucket.ids.push(s.id);
    }
   }
-  buckets.forEach(({matrices,ids},i)=>{if(!matrices.length)return;const a=body(`lantern-${['round','octagonal','lotus'][i%3]}-${i}`,i%3);a.material=lanternMaterials[i];a.parent=lanternRoot;a.thinInstanceAdd(matrices);a.metadata={applicationIds:ids};a.thinInstanceEnablePicking=true;lanternCasters.push(a);});
+  buckets.forEach(({matrices,ids},i)=>{if(!matrices.length)return;const a=lanternBody(scene,`lantern-${['round','octagonal','lotus'][i%3]}-${i}`,i%3);a.material=lanternMaterials[i];a.parent=lanternRoot;a.thinInstanceAdd(matrices);a.metadata={applicationIds:ids};a.thinInstanceEnablePicking=true;lanternCasters.push(a);});
   // Decorative strings are outside the slot and picking systems.
   const firstStepZ=daeung.z+(.55-8)*daeungDimensions.z;
   const pathEnd=firstStepZ-1;
@@ -1349,7 +1355,7 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
   drops.parent=lanternRoot;drops.color=new Color3(.25,.2,.12);drops.isPickable=false;
   ornaments.forEach((matrices,color)=>{
    if(!matrices.length)return;
-   const lantern=body('decorative-path-lantern',1);
+   const lantern=lanternBody(scene,'decorative-path-lantern',1);
    lantern.material=lanternMaterials[color*3+1];lantern.parent=lanternRoot;
    lantern.isPickable=false;lantern.thinInstanceAdd(matrices);lanternCasters.push(lantern);
   });
@@ -1769,7 +1775,7 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
    slot.parts.find(part=>part.name==='offering-flame')?.setEnabled(filled&&(!serviceMode||!!reviewSlots.get(id)?.installationId));
    updateCandleLights(currentTime);
   }
-  if(slot.kind==='votive'){const data=reviewSlots.get(id);votiveModels.get(id)?.setState({lit:filled,name:filled?data?.name:undefined,text:filled?data?.text:undefined,reserved:data?.reserved});}
+  if(slot.kind==='votive'){const data=reviewSlots.get(id);votiveModels.get(id)?.setState({lit:filled,name:filled?data?.name:undefined,text:filled?data?.text:undefined,reserved:data?.reserved,hideUnnamed:id.startsWith('sample:Z10:')});}
   if(slot.kind==='plaque')writeWish(id);
   const owned=reviewSlots.get(id)?.owned??(!claimedSlots.has(id)&&!!readApplication(id));
   markOffering(id,slot.kind,slot.point,filled&&owned);
@@ -1780,6 +1786,6 @@ export async function createTemple(canvas:HTMLCanvasElement,onProgress?:(value:n
   for(const [id,slot] of applicationSlots)if(displayKinds.has(slot.kind))refreshApplication(id);
  }
  await checkpoint(85);
- return {releaseMobileDetail(){if(mobile){architectureLOD?.release();releaseFineDetail(scene);}},wakeRendering(){if(adaptive?.resume(performance.now()))applyQuality();},get practiceDestination(){return walking.practiceDestination;},captureWalkView:walking.captureView,restoreWalkView:walking.restoreView,visit:walking.visit,stopPractice:walking.stopPractice,startPractice:walking.startPractice,setWalking:walking.mode,returnFromPrivateRoom:walking.returnFromPrivateRoom,pondLife,setFace:walking.setFace,beginArrival,selectOffering,showOccupancy,get visitorPose(){return walking.pose;},applyReviewSlots,reviewSlots,applicationSlots,refreshApplication,onSlotClick:(callback:(id:string)=>void)=>{onSlotClick=callback;},engine,scene,camera,time,setQuality,view,setSelected,rebuildLanterns,setName,setReduced:(v:boolean)=>{reduced=v;},get settings(){return {visitor:walking.position,virtualVisitors:crowd?.count??0,time:currentTime,quality,mobile,density,canopyCapacity,visibleLanternCount,nameTagCount:tagTextures.size,selected,reduced,owned:OWNED_INDICES,renderWidth:engine.getRenderWidth(),renderHeight:engine.getRenderHeight()};}};
+ return {releaseMobileDetail(){if(mobile){architectureLOD?.release();releaseFineDetail(scene);}},wakeRendering(){if(adaptive?.resume(performance.now()))applyQuality();},get practiceDestination(){return walking.practiceDestination;},captureWalkView:walking.captureView,restoreWalkView:walking.restoreView,visit:walking.visit,stopPractice:walking.stopPractice,startPractice:walking.startPractice,setWalking:walking.mode,returnFromPrivateRoom:walking.returnFromPrivateRoom,pondLife,setFace:walking.setFace,beginArrival,selectOffering,showOccupancy,get visitorPose(){return walking.pose;},applyReviewSlots,reviewSlots,applicationSlots,refreshApplication,onReceptionProduct:(callback:(kind:Offering)=>void)=>{onReceptionProduct=callback;},onSlotClick:(callback:(id:string)=>void)=>{onSlotClick=callback;},engine,scene,camera,time,setQuality,view,setSelected,rebuildLanterns,setName,setReduced:(v:boolean)=>{reduced=v;},get settings(){return {visitor:walking.position,virtualVisitors:crowd?.count??0,time:currentTime,quality,mobile,density,canopyCapacity,visibleLanternCount,nameTagCount:tagTextures.size,selected,reduced,owned:OWNED_INDICES,renderWidth:engine.getRenderWidth(),renderHeight:engine.getRenderHeight()};}};
  }catch(error){engine.dispose();throw error;}
 }

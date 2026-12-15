@@ -3,19 +3,32 @@ import './online-visitors.css';
 
 /** Read the authoritative channel snapshot; never count ambient visitors or guess 1. */
 export function onlineVisitors(source:HTMLElement){
- const badge=document.createElement('output');badge.id='online-visitors';badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');badge.setAttribute('aria-atomic','true');
- const dot=document.createElement('i');dot.setAttribute('aria-hidden','true');const label=document.createElement('span');badge.append(dot,label);
- let connectedBefore=false;
+ const badge=document.createElement('details');badge.id='online-visitors';
+ const summary=document.createElement('summary');
+ const dot=document.createElement('i');dot.setAttribute('aria-hidden','true');
+ const label=document.createElement('span');summary.append(dot,label);
+ const info=document.createElement('p');info.setAttribute('role','status');
+ badge.append(summary,info);
+ let connectedBefore=false,waitingSince=performance.now(),wasOnline=false,compactTimer=0;
  function render(){
   const count=Number(source.dataset.count),connected=!!source.dataset.self&&Number.isSafeInteger(count)&&count>0;
-  const text=connected?t('{count}명 접속 중').replace('{count}',String(count)):t(connectedBefore?'재연결 중':'접속 확인 중');
+  if(wasOnline&&!connected)waitingSince=performance.now();
+  wasOnline=connected;
+  const remaining=8000-(performance.now()-waitingSince);
+  const compact=!connected&&remaining<=0;
+  clearTimeout(compactTimer);
+  if(!connected&&!compact)compactTimer=window.setTimeout(render,Math.ceil(remaining));
+  const detail=t(connectedBefore?'공동 방문 재연결 중':'공동 방문 연결 중');
+  const text=connected?t('{count}명 접속 중').replace('{count}',String(count)):compact?t('공동 방문'):detail;
+  const description=connected?t('같은 채널 · 본인 포함 · 가상 방문객 제외'):detail+' · '+t('사찰 탐방과 수행은 계속할 수 있어요.');
   connectedBefore||=connected;
   if(label.textContent!==text)label.textContent=text;
-  const state=connected?'online':'connecting';if(badge.dataset.state!==state)badge.dataset.state=state;
-  badge.title=t('같은 채널 · 본인 포함 · 가상 방문객 제외');
+  if(info.textContent!==description)info.textContent=description;
+  badge.dataset.state=connected?'online':compact?'waiting':'connecting';
+  summary.setAttribute('aria-label',connected?text:description);
  }
  document.querySelector('.brand')?.after(badge);render();
  const observer=new MutationObserver(render);observer.observe(source,{attributes:true,attributeFilter:['data-count','data-self']});
  window.addEventListener('sasa:locale-ready',render);
- return()=>{observer.disconnect();window.removeEventListener('sasa:locale-ready',render);badge.remove();};
+ return()=>{clearTimeout(compactTimer);observer.disconnect();window.removeEventListener('sasa:locale-ready',render);badge.remove();};
 }

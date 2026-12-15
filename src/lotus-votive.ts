@@ -9,7 +9,7 @@ import{StandardMaterial}from'@babylonjs/core/Materials/standardMaterial';
 import{RawCubeTexture}from'@babylonjs/core/Materials/Textures/rawCubeTexture';
 import{DynamicTexture}from'@babylonjs/core/Materials/Textures/dynamicTexture';
 import{t}from'./locales';
-export interface LotusState{lit:boolean;name?:string;text?:string;reserved?:boolean}
+export interface LotusState{lit:boolean;name?:string;text?:string;reserved?:boolean;hideUnnamed?:boolean}
 interface Cache{templates:Mesh[];ceramic:StandardMaterial;ivory:StandardMaterial;lit:StandardMaterial;dim:StandardMaterial;heart:StandardMaterial;atlas:DynamicTexture;paper:StandardMaterial;free:number[];dirty:boolean;halo:StandardMaterial}
 const caches=new WeakMap<Scene,Cache>();
 function cacheFor(scene:Scene){
@@ -58,8 +58,8 @@ function cacheFor(scene:Scene){
  for(let ring=0;ring<2;ring++)for(let k=0;k<7;k++){const m=petal(k*Math.PI*2/7+ring*Math.PI/7,1,true);if(ring){m.scaling.set(.67,1.05,.67);m.position.y=.013;}gold.push(m);}
  const core=MeshBuilder.CreateSphere('lotus-amber-core',{diameter:1,segments:16},scene);core.position.set(0,.278,-.057);core.scaling.set(.034,.055,.028);
  const templates=[greens,whites,gold,[core]].map((parts,i)=>{for(const p of parts)p.material=[celadon,ivory,lit,heart][i];const m=Mesh.MergeMeshes(parts,true,true)!;m.name='lotus-votive-template-'+i;m.isVisible=false;m.isPickable=false;return m;});
- const atlas=new DynamicTexture('lotus-votive-label-atlas',{width:1024,height:512},scene,false),paper=mat('nameplates','#ffffff');paper.diffuseTexture=atlas;paper.emissiveTexture=atlas;paper.emissiveColor=new Color3(.12,.12,.10);paper.specularColor=Color3.Black();const c=atlas.getContext()as CanvasRenderingContext2D;c.clearRect(0,0,1024,512);atlas.update();
- const cache:Cache={templates,ceramic:celadon,ivory,lit,dim,heart,atlas,paper,free:Array.from({length:16},(_,i)=>15-i),dirty:false,halo};caches.set(scene,cache);return cache;
+ const atlas=new DynamicTexture('lotus-votive-label-atlas',{width:2048,height:1024},scene,false),paper=mat('nameplates','#ffffff');paper.diffuseTexture=atlas;paper.emissiveTexture=atlas;paper.emissiveColor=new Color3(.12,.12,.10);paper.specularColor=Color3.Black();const c=atlas.getContext()as CanvasRenderingContext2D;c.clearRect(0,0,2048,1024);atlas.update();
+ const cache:Cache={templates,ceramic:celadon,ivory,lit,dim,heart,atlas,paper,free:Array.from({length:64},(_,i)=>63-i),dirty:false,halo};caches.set(scene,cache);return cache;
 }
 /** Shared geometry/materials and one label atlas per Scene; no lights, particles or per-frame work. */
 export function createLotusVotive(scene:Scene,id:string,position:readonly number[],yaw=0,labelDepth=.435,display?:{scale:number;labelScale:number;labelY?:number}){
@@ -67,13 +67,14 @@ export function createLotusVotive(scene:Scene,id:string,position:readonly number
  const root=new TransformNode('lotus-votive-'+id,scene);root.position.set(position[0],position[1],position[2]);root.rotation.y=yaw;root.metadata={lotusVotive:true,slotId:id};
  const bodyScale=display?.scale??.75,labelScale=display?.labelScale??.88,bodyLift=.012*(1-bodyScale);
  const parts=c.templates.map((m,i)=>{const part=m.clone(id+'-lotus-'+i,null,false)!;part.parent=root;part.scaling.setAll(bodyScale);part.position.y=bodyLift;part.isVisible=true;part.isPickable=true;part.setEnabled(true);part.metadata={lotusVotive:true,slotId:id,component:['ceramic','petals','light','heart'][i]};return part;});
- const col=cell%4,row=Math.floor(cell/4),uv=new Vector4(col/4,1-(row+1)/4,(col+1)/4,1-row/4);
+ const col=cell%8,row=Math.floor(cell/8),uv=new Vector4(col/8,1-(row+1)/8,(col+1)/8,1-row/8);
  const plate=MeshBuilder.CreatePlane(id+'-lotus-nameplate',{width:.355*labelScale,height:.135*labelScale},scene);const coords=plate.getVerticesData('uv')!;plate.setVerticesData('uv',coords.map((v,i)=>i%2?uv.y+v*(uv.w-uv.y):uv.x+v*(uv.z-uv.x)));plate.position.set(0,display?.labelY??-.025,-labelDepth);plate.parent=root;plate.material=c.paper;plate.metadata={lotusVotive:true,slotId:id,component:'nameplate'};parts.push(plate);
  const aura=MeshBuilder.CreatePlane(id+'-lotus-warm-aura',{width:.32*bodyScale,height:.32*bodyScale},scene);aura.parent=root;aura.position.set(0,.275*bodyScale+bodyLift,-.079*bodyScale);aura.material=c.halo;aura.isPickable=false;
  let signature='',disposed=false;
  function setState(state:LotusState){
   parts[2].material=state.lit?c.lit:c.dim;parts[3].material=state.lit?c.heart:c.dim;aura.setEnabled(state.lit);root.metadata={...root.metadata,lit:state.lit};
   // Names/text come exclusively from the existing authorized slot response (or the owner's private display).
+  plate.setEnabled(!state.hideUnnamed||!!state.name?.trim());
   const name=state.name?.trim()||t('인등'),text=state.text?.trim()||(state.lit?'':t(state.reserved?'예약 중':'빈자리')),key=JSON.stringify([name,text]);if(key===signature)return;signature=key;
   plate.metadata={...plate.metadata,visibleName:name,visibleText:text};const ctx=c.atlas.getContext()as CanvasRenderingContext2D,x=col*256,y=row*128;ctx.fillStyle='#26362d';ctx.fillRect(x,y,256,128);ctx.fillStyle='#f3edda';ctx.fillRect(x+5,y+5,246,118);ctx.fillStyle='#24372b';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 32px serif';ctx.fillText(name,x+128,y+43,224);ctx.font='26px serif';ctx.fillText(text,x+128,y+88,224);
   if(!c.dirty){c.dirty=true;queueMicrotask(()=>{if(!scene.isDisposed)c.atlas.update();c.dirty=false;});}

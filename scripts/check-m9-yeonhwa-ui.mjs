@@ -1,8 +1,9 @@
+import {registerAndVerify} from './m10-mailbox.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {serviceControl} from './service-ui-controls.mjs';
 
-const origin='http://127.0.0.1:4341';
+const origin=process.env.SASA_TEST_ORIGIN??'http://127.0.0.1:4341';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
 const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu']});
 try {
@@ -19,6 +20,8 @@ try {
    await serviceControl(page,'#offering-open');
    const drawer=page.locator('#offering-drawer');
    await drawer.getByRole('button',{name:/^봉헌초 ·/}).click();
+   await drawer.locator('.fixture-group:enabled').first().click();
+   await drawer.locator('.fixture-seat-map [data-slot]:enabled').first().click();
    const slot=await drawer.locator('select[name=slot]').inputValue();
    assert(slot);
    await drawer.locator('textarea').fill('M9 시험 화면 검수');
@@ -26,19 +29,14 @@ try {
    await drawer.getByText('3 연화',{exact:true}).waitFor();
    await drawer.getByRole('button',{name:'이 자리에 예약'}).click();
    const login=page.locator('.account-panel[open] .password-login');
-   await login.locator('[data-mode=register]').click();
-   const username='qa_'+randomUUID().slice(0,8),password=randomUUID();
-   await login.locator('[name=username]').fill(username);
-   await login.locator('[name=password]').fill(password);
-   await login.locator('[name=repeat]').fill(password);
-   await login.locator('[type=submit]').click();
-   await login.locator('code').waitFor();
-   await login.locator('[data-done]').click();
+   await page.getByRole('heading',{name:'봉헌 예약을 위한 로그인'}).waitFor();
+   await registerAndVerify(page,login,randomUUID()+'@example.test',randomUUID());
    const confirm=drawer.getByRole('button',{name:'연화로 봉헌하기'});
-   await confirm.waitFor();
-   assert(await confirm.isDisabled());
-   await drawer.getByRole('button',{name:'시험 충전 열기'}).click();
-   await drawer.locator('.yeonhwa-charge select').selectOption('yeonhwa-7');
+   const charge=drawer.getByRole('button',{name:/부족한.*채우기/});
+   await charge.waitFor();
+   assert(await confirm.isHidden());
+   await charge.click();
+   assert.equal(await drawer.locator('.yeonhwa-charge select').inputValue(),'yeonhwa-7');
    const via=(endpoint)=>page.waitForResponse(response=>response.url().endsWith(endpoint));
    const credit=via('/yeonhwa/test-charge');
    await drawer.getByRole('button',{name:'시험 충전하기'}).click();

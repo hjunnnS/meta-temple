@@ -19,6 +19,13 @@ export function setupAccount(showMenu=true){
   window.dispatchEvent(new CustomEvent('sasa:account',{detail:reason}));window.dispatchEvent(new Event('sasa:installations'));
  }
  let onLogin:(()=>void)|undefined;
+ const heading=dialog.querySelector('h2')!;
+ const reason=document.createElement('p');reason.className='account-login-reason';reason.hidden=true;status.after(reason);
+ function setPurpose(value?:'offering'|'private'){
+  heading.textContent=t(value==='offering'?'봉헌 예약을 위한 로그인':value==='private'?'소원방 입장을 위한 로그인':'계정');
+  reason.hidden=!value;
+  reason.textContent=t(value==='offering'?'로그인한 뒤 선택한 자리와 신청 내용으로 돌아갑니다.':value==='private'?'로그인한 뒤 선택한 소원방 입구로 돌아갑니다.':'');
+ }
  function finishLogin(){
   if(!onLogin||!dialog.open)return false;
   const resume=onLogin;onLogin=undefined;dialog.close();resume();return true;
@@ -59,7 +66,7 @@ export function setupAccount(showMenu=true){
    };
    const states:Record<string,string>={cancelled:'결제 취소',pending:'결제 대기',paid:'결제 확인',installed:'설치됨',recovering:'설치 복구 중',refund_pending:'환불 중',refund_failed:'환불 확인 중',refunded:'환불 완료',expired:'기간 만료'};
    let selected:HTMLDetailsElement|null=null;
-   type AccountItem={orderId:string;kind:string;slotId:string;status:string;amountKrw:number;amountYeonhwa:number|null;startsAt:string;endsAt:string;inquired:boolean;shareable:boolean;installationId:string};
+   type AccountItem={orderId:string;kind:string;slotId:string;status:string;amountKrw:number;amountYeonhwa:number|null;displayName:string|null;startsAt:string;endsAt:string;inquired:boolean;shareable:boolean;installationId:string};
    function renderItem(item:AccountItem){
     const li=document.createElement('li'),details=document.createElement('details'),title=document.createElement('summary'),info=document.createElement('p');
     const product=offerings[(item.kind==='wish-plaque'?'plaque':item.kind) as Offering];
@@ -83,6 +90,28 @@ export function setupAccount(showMenu=true){
      catch{inquire.disabled=false;status.textContent=t('연결 상태를 확인해 주세요.');}
     };
     details.append(reference,inquire);
+    if(item.status==='installed'&&item.installationId&&(item.kind==='lantern'||item.kind==='votive')){
+     const nameForm=document.createElement('form');
+     const label=document.createElement('label');label.textContent=t('이름표');
+     const field=document.createElement('input');field.name='displayName';field.maxLength=12;field.value=item.displayName??'';
+     const consent=document.createElement('label'),check=document.createElement('input');
+     check.type='checkbox';check.checked=!!item.displayName;consent.append(check,t('이름표 공개에 동의'));
+     const save=document.createElement('button');save.textContent=t('이름표 저장');
+     const nameStatus=document.createElement('p');nameStatus.setAttribute('role','status');
+     label.append(field);nameForm.append(label,consent,save,nameStatus);details.append(nameForm);
+     nameForm.onsubmit=async event=>{
+      event.preventDefault();
+      if(field.value.trim()&&!check.checked){nameStatus.textContent=t('이름표를 달려면 공개에 동의해 주세요.');return;}
+      save.disabled=true;
+      try{
+       await api('me/offering-name',{id:item.installationId,name:field.value,consent:check.checked});
+       nameStatus.textContent=t('이름표를 저장했어요.');
+       window.dispatchEvent(new Event('sasa:installations'));
+      }catch{nameStatus.textContent=t('이름표를 저장하지 못했어요.');}
+      finally{save.disabled=false;}
+     };
+    }
+
     if(item.shareable){
      const share=document.createElement('a');share.textContent=t('공개 링크 열기');share.href='/shared.html?id='+encodeURIComponent(item.installationId);share.target='_blank';share.rel='noopener';
      const hide=document.createElement('button');hide.textContent=t('공개 중단');hide.onclick=async()=>{try{await api('hide',{id:item.installationId});window.dispatchEvent(new Event('sasa:installations'));await refresh();}catch{status.textContent=t('공개 중단을 완료하지 못했습니다.');}};
@@ -128,13 +157,23 @@ export function setupAccount(showMenu=true){
    else status.textContent=t('계정 정보를 불러오지 못했습니다.');
   }
  }
- button.onclick=()=>{dialog.showModal();void refresh();};
+ button.onclick=()=>{if(!dialog.open)dialog.showModal();if(!onLogin)setPurpose();void refresh();};
  dialog.querySelector<HTMLButtonElement>('[data-close]')!.onclick=()=>dialog.close();
- window.addEventListener('sasa:reservation-login',event=>{onLogin=(event as CustomEvent<()=>void>).detail;button.click();});
- dialog.onclose=()=>{onLogin=undefined;sequence++;clear();if(!document.activeElement||document.activeElement===document.body)button.focus();};
+ window.addEventListener('sasa:reservation-login',event=>{onLogin=(event as CustomEvent<()=>void>).detail;setPurpose('offering');button.click();});
+ dialog.onclose=()=>{onLogin=undefined;setPurpose();sequence++;clear();if(!document.activeElement||document.activeElement===document.body)button.focus();};
  logout.onclick=async()=>{clear();try{await api('logout',{});accountChanged('changed');accountChanges?.postMessage('changed');await refresh();}catch{status.textContent=t('로그아웃을 완료하지 못했습니다.');logout.hidden=false;}};
+ const verifyLink=()=>{
+  const raw=new URLSearchParams(location.hash.slice(1)).get('verify-email');
+  if(!raw)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  sequence++;
+  if(!dialog.open)dialog.showModal();
+  void password.verify(raw);
+ };
+ window.addEventListener('hashchange',verifyLink);
+ verifyLink();
  return {
-  login(resume:()=>void){onLogin=resume;button.click();},
+  login(resume:()=>void,value:'offering'|'private'='private'){onLogin=resume;setPurpose(value);button.click();},
   dismiss(){if(onLogin&&dialog.open){onLogin=undefined;dialog.close();}}
  };
 }

@@ -1,3 +1,4 @@
+import {offeringNavigation} from './offering-navigation';
 import {t} from './locales';
 import {serviceMap,type ServicePlace} from './service-map';
 import './service-ui.css';
@@ -49,7 +50,16 @@ export function serviceUI(canvas:HTMLCanvasElement,go:(view:string)=>void,closeO
  stopButton.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();open(stop);},{capture:true});
  const reception=document.querySelector<HTMLElement>('#reception-panel')!,offering=document.createElement('section');offering.id='offering-drawer';offering.hidden=reception.hidden;offering.setAttribute('aria-label',t('등·소원 접수처'));
  const top=document.createElement('div');top.className='offering-heading';const title=document.createElement('strong');title.textContent=t('등·소원 접수처');const close=action(top,'offering-close','닫기',()=>{closeOffering();canvas.focus();});close.textContent='×';close.setAttribute('aria-label',t('닫기'));top.prepend(title);const steps=document.createElement('ol');steps.id='offering-steps';for(const label of ['자리 선택','신청 내용','확인·예약']){const step=document.createElement('li');step.textContent=t(label);steps.append(step);}offering.append(top,steps,reception);root.append(offering);
- function syncOffer(){offering.hidden=reception.hidden;const stage=reception.querySelector<HTMLElement>('[data-stage]')?.dataset.stage;offering.dataset.step=stage??'products';steps.hidden=!stage;const index=['rows','seats','full'].includes(stage??'')?0:stage==='form'?1:2;for(const[at,step]of[...steps.children].entries())if(at===index)step.setAttribute('aria-current','step');else step.removeAttribute('aria-current');document.body.classList.toggle('offering-visible',!reception.hidden);}
+ function syncOffer(){offering.hidden=reception.hidden;syncOfferingHistory();const stage=reception.querySelector<HTMLElement>('[data-stage]')?.dataset.stage;offering.dataset.step=stage??'products';steps.hidden=!stage;const index=['rows','seats','full'].includes(stage??'')?0:stage==='form'?1:2;for(const[at,step]of[...steps.children].entries())if(at===index)step.setAttribute('aria-current','step');else step.removeAttribute('aria-current');document.body.classList.toggle('offering-visible',!reception.hidden);}
+ function backOffering(){
+  const modal=document.querySelector<HTMLDialogElement>('dialog[open]');
+  if(modal){const event=new Event('cancel',{cancelable:true});if(modal.dispatchEvent(event))modal.close();return;}
+  const section=reception.querySelector<HTMLElement>('section[data-stage]');
+  if(section&&!section.dispatchEvent(new Event('sasa:offer-back',{cancelable:true})))return;
+  if(section){window.dispatchEvent(new Event('sasa:offering-products'));return;}
+  closeOffering();offering.hidden=true;canvas.focus();
+ }
+ const syncOfferingHistory=offeringNavigation(offering,backOffering);
  new MutationObserver(syncOffer).observe(reception,{attributes:true,attributeFilter:['hidden'],childList:true});window.addEventListener('sasa:offer-stage',syncOffer);syncOffer();
  const privateControls=document.querySelector<HTMLElement>('#private-room-controls')!,privateViews=dialog('private-views-panel','공간 둘러보기');
  const privateOptions=document.querySelector('.private-room-options')!;privateViews.append(privateOptions);privateControls.append(privateViews);privateViews.querySelector('details')!.setAttribute('open','');
@@ -69,7 +79,7 @@ export function serviceUI(canvas:HTMLCanvasElement,go:(view:string)=>void,closeO
   backButton(heading,()=>{panel.close();if(panel===review||panel===privateViews){settings.showModal();return;}if(panel.classList.contains('face-dialog')){appearance.showModal();return;}if(panel.id==='diagnostic-dialog'){review.showModal();return;}if(panel===accountPanel){if(accountReturn==='menu')rootMenu();else if(accountReturn==='practice')practice.showModal();else canvas.focus();return;}if(['private-display-dialog','private-access-dialog'].includes(panel.id)){canvas.focus();return;}rootMenu();});
  }}
  addBacks();new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n instanceof Element&&(n.matches('dialog,.panel-title,header')||n.querySelector('dialog,.panel-title')))))addBacks();}).observe(document.body,{childList:true,subtree:true});
- backButton(top,()=>{closeOffering();rootMenu();});
+ backButton(top,backOffering);
  window.addEventListener('sasa:offering-return',()=>{closeOffering();canvas.focus();});
  document.querySelector<HTMLElement>('.brand')!.onclick=e=>{e.preventDefault();for(const panel of [spaces,appearance,practice,menu,review])if(panel.open)panel.close();closeOffering();canvas.focus();};
  return {openMap:showMap};

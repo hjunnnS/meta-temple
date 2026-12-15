@@ -7,18 +7,19 @@ const invalid = [401, { error: 'invalid_credentials' }];
 const limited = [429, { error: 'try_later' }];
 const dummy = '0'.repeat(32) + ':' + '0'.repeat(64);
 
-async function encode(secret, salt = randomBytes(16).toString('hex')) {
+export async function encode(secret, salt = randomBytes(16).toString('hex')) {
   const key = await derive(secret, salt, 32, options);
   return salt + ':' + key.toString('hex');
 }
 
-async function matches(secret, stored = dummy) {
+export async function matches(secret, stored = dummy) {
+  stored=typeof stored==='string'?stored:dummy;
   const candidate = await encode(secret, stored.split(':')[0]);
   return timingSafeEqual(Buffer.from(candidate), Buffer.from(stored));
 }
 
 // Commit throttling independently so failed attempts and concurrent requests count.
-async function allow(pool, key, limit) {
+export async function allow(pool, key, limit) {
   const bucket = createHash('sha256').update(key).digest('hex');
   const result = await pool.query(`
     INSERT INTO auth_attempts VALUES ($1, 1, now() + interval '10 minutes')
@@ -58,7 +59,7 @@ export async function passwordAccount({ pool, transaction, action, input, addres
     } else {
       const { rows: [account] } = await db.query(`
         SELECT id,password_hash,recovery_hash FROM accounts
-        WHERE username=$1 AND erased_at IS NULL FOR UPDATE`, [username]);
+        WHERE username=$1 AND login_email IS NULL AND erased_at IS NULL FOR UPDATE`, [username]);
       const valid = await matches(reset ? code : password, reset ? account?.recovery_hash : account?.password_hash);
       if (!account || !valid) return invalid;
       id = account.id;

@@ -1,3 +1,6 @@
+import {hallOfferingZones} from '../../src/hall-offering-slots.ts';
+import {inscriptionError} from '../../src/inscription.ts';
+import {emailAccount,verificationMailer} from './email-account.mjs';
 import {chargePackages,readWallet,trialCharge} from './yeonhwa.mjs';
 import {passwordAccount} from './password-account.mjs';
 import {authConfig,firebaseVerifier,verifiedIdentity} from './external-auth.mjs';
@@ -29,6 +32,7 @@ export async function serviceApi(env=process.env,allowedHosts){
  const yeonhwaTrial=env.SASA_LOCAL_INTEGRATION==='1'&&env.SASA_YEONHWA_TEST==='1';
  const external=env.SASA_LOCAL_INTEGRATION==='1'?null:authConfig(env);
  const verify=external&&firebaseVerifier(external);
+ const mail=verificationMailer(env,localRoot);
  const temporaryEmail=localPreviewEmail(env,external);
  await migrate();
  const presence=channels(),practice=bowPractice(),privateSpaces=privatePresence();
@@ -48,8 +52,24 @@ export async function serviceApi(env=process.env,allowedHosts){
     try{input=JSON.parse(data||'{}');}catch{return send(400,{error:'invalid_json'});}
     if(!input||typeof input!=='object')return send(400,{error:'invalid_input'});
    }
+   const emailAction=path.match(/^\/api\/service\/auth\/email-(register|signin|link|verify|resend|recover)$/)?.[1];
+   if(emailAction&&req.method==='POST'){
+    const raw=token();
+    let sessionIssued=false;
+    const [status,body]=await emailAccount({pool,transaction,action:emailAction,input,address:req.socket.remoteAddress,
+     cookieHash,origin:env.SASA_VERIFICATION_ORIGIN??'http://'+req.headers.host,mail,
+     startSession:async(db,id)=>{await issueSession(db,id,raw,cookieHash);sessionIssued=true;}
+    });
+    if(status===200&&sessionIssued){
+     privateSpaces.leave(cookieHash);
+     if(guest)presence('guest:'+digest(guest),digest(guest),'logout',{});
+     res.setHeader('Set-Cookie',sessionCookie(raw));
+    }
+    return send(status,body);
+   }
    const credentials = path.match(/^\/api\/service\/auth\/(register|signin|recover)$/);
    if(credentials && req.method==='POST'){
+    if(credentials[1]==='register'&&env.SASA_LEGACY_TEST_REGISTRATION!=='1')return send(404,{error:'unavailable'});
     const raw=token();
     const [status,body]=await passwordAccount({
      pool,transaction,action:credentials[1],input,address:req.socket.remoteAddress,
@@ -138,13 +158,13 @@ export async function serviceApi(env=process.env,allowedHosts){
     return item?send(200,item):send(404,{error:'unavailable'});
    }
    const zone=path.match(/^\/api\/service\/temples\/sample:sasa\/zones\/(Z\d+)\/slots$/)?.[1];
-   if(req.method==='GET'&&offeringZones.includes(zone)){
-    const {rows}=await pool.query(`SELECT s.id AS "slotId",ARRAY[s.x,s.y,s.z] AS position,s.rotation_y AS "rotationY",s.kind AS accepts,i.id AS "installationId",COALESCE(i.account_id=(SELECT account_id FROM sessions WHERE digest=$2 AND expires_at>now()),false) AS owned,
+   if(req.method==='GET'&&[...offeringZones,...hallOfferingZones].includes(zone)){
+    const {rows}=await pool.query(`SELECT s.id AS "slotId",ARRAY[s.x,s.y,s.z] AS position,s.rotation_y AS "rotationY",s.kind AS accepts,i.id AS "installationId",COALESCE(i.account_id=(SELECT ss.account_id FROM sessions ss JOIN accounts a ON a.id=ss.account_id WHERE ss.digest=$2 AND ss.expires_at>now() AND (a.login_email IS NULL OR a.email_verified_at IS NOT NULL)),false) AS owned,
      pub.name,
-     CASE WHEN s.kind='wish-plaque' AND NOT i.text_deleted AND i.account_id=(SELECT account_id FROM sessions WHERE digest=$2 AND expires_at>now()) THEN o.inscription->>'text' ELSE pub.text END AS text,(i.id IS NOT NULL) AS installed,CASE WHEN i.id IS NOT NULL THEN 'occupied' WHEN EXISTS(SELECT 1 FROM reservations r WHERE r.slot_id=s.id AND r.released_at IS NULL AND (r.payment_lock OR r.expires_at>now())) THEN 'reserved' ELSE 'free' END AS status FROM slots s LEFT JOIN installations i ON i.slot_id=s.id AND i.removed_at IS NULL AND i.starts_at<=now() AND i.ends_at>now() LEFT JOIN orders o ON o.id=i.order_id LEFT JOIN public_offerings pub ON pub.id=i.id WHERE s.zone_id=$1 ORDER BY s.id`,[zone,cookieHash]);
+     CASE WHEN s.kind='wish-plaque' AND NOT i.text_deleted AND i.account_id=(SELECT ss.account_id FROM sessions ss JOIN accounts a ON a.id=ss.account_id WHERE ss.digest=$2 AND ss.expires_at>now() AND (a.login_email IS NULL OR a.email_verified_at IS NOT NULL)) THEN o.inscription->>'text' ELSE pub.text END AS text,(i.id IS NOT NULL) AS installed,CASE WHEN i.id IS NOT NULL THEN 'occupied' WHEN EXISTS(SELECT 1 FROM reservations r WHERE r.slot_id=s.id AND r.released_at IS NULL AND (r.payment_lock OR r.expires_at>now())) THEN 'reserved' ELSE 'free' END AS status FROM slots s LEFT JOIN installations i ON i.slot_id=s.id AND i.removed_at IS NULL AND i.starts_at<=now() AND i.ends_at>now() LEFT JOIN orders o ON o.id=i.order_id LEFT JOIN public_offerings pub ON pub.id=i.id WHERE s.zone_id=$1 ORDER BY s.id`,[zone,cookieHash]);
     return send(200,{schemaVersion:1,layoutVersion:layoutDraft.version,templeId:'sample:sasa',zoneId:zone,coordinateSystem:{units:'metre',up:'+Y',north:'+Z',rotation:'radian'},slots:rows});
    }
-   const {rows:[account]}=await pool.query('SELECT a.id,a.email,a.username,(a.deletion_requested_at IS NOT NULL) AS "deletionPending" FROM accounts a JOIN sessions s ON a.id=s.account_id WHERE s.digest=$1 AND s.expires_at>now()',[cookieHash]);
+   const {rows:[account]}=await pool.query('SELECT a.id,COALESCE(a.login_email,a.email) AS email,CASE WHEN a.login_email IS NULL THEN a.username END AS username,(a.deletion_requested_at IS NOT NULL) AS "deletionPending" FROM accounts a JOIN sessions s ON a.id=s.account_id WHERE s.digest=$1 AND s.expires_at>now() AND (a.login_email IS NULL OR a.email_verified_at IS NOT NULL)',[cookieHash]);
    if(req.method==='POST'&&path.startsWith('/api/service/channel/')){
     if(privateSpaces.blocked(cookieHash)&&!path.endsWith('/leave'))return send(409,{error:'private_space_active'});
     const action=path.split('/').pop();
@@ -205,6 +225,19 @@ export async function serviceApi(env=process.env,allowedHosts){
     const [code,body]=await staff(account.id,path.split('/').pop(),req.method,criteria);
     return send(code,body);
    }
+   if(path==='/api/service/me/offering-name'&&req.method==='POST'){
+    if(typeof input.id!=='string'||typeof input.name!=='string'||inscriptionError(input.name,'name')||
+       (input.name.trim()&&input.consent!==true))return send(400,{error:'invalid_name'});
+    const name=input.name.trim();
+    const changed=await pool.query(`
+     UPDATE orders o SET inscription=o.inscription || $3::jsonb
+     FROM installations i, slots s
+     WHERE i.order_id=o.id AND s.id=i.slot_id AND s.kind IN ('lantern','votive')
+       AND i.id::text=$1 AND i.account_id=$2 AND i.removed_at IS NULL
+       AND i.starts_at<=now() AND i.ends_at>now() AND NOT i.text_deleted AND o.status='installed'`,
+     [input.id,account.id,JSON.stringify({name,tag:!!name,nameConsent:!!name})]);
+    return changed.rowCount?send(200,{saved:true}):send(404,{error:'unavailable'});
+   }
    if(path==='/api/service/hide'&&req.method==='POST'){
     const result=await pool.query('UPDATE installations SET hidden=true WHERE id::text=$1 AND account_id=$2',[input.id,account.id]);
     return result.rowCount?send(200,{hidden:true}):send(404,{error:'unavailable'});
@@ -224,7 +257,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     return found?send(200,{received:true}):send(404,{error:'unavailable'});
    }
    if(req.method==='GET'&&path==='/api/service/me/offerings'){
-    const {rows}=await pool.query(`SELECT o.id AS "orderId",EXISTS(SELECT 1 FROM events e WHERE e.order_id=o.id AND e.kind='order_inquiry') AS inquired,o.slot_id AS "slotId", s.kind,i.id AS "installationId",i.starts_at AS "startsAt",i.ends_at AS "endsAt",i.removed_at AS "removedAt",EXISTS(SELECT 1 FROM public_offerings pub WHERE pub.id=i.id) AS shareable,o.status,o.amount_krw AS "amountKrw",o.amount_yeonhwa AS "amountYeonhwa",s.zone_id AS "zoneId" FROM orders o JOIN slots s ON s.id=o.slot_id LEFT JOIN installations i ON i.order_id=o.id WHERE o.account_id=$1 ORDER BY o.created_at DESC`,[account.id]);
+    const {rows}=await pool.query(`SELECT o.id AS "orderId",EXISTS(SELECT 1 FROM events e WHERE e.order_id=o.id AND e.kind='order_inquiry') AS inquired,o.slot_id AS "slotId", s.kind,i.id AS "installationId",i.starts_at AS "startsAt",i.ends_at AS "endsAt",i.removed_at AS "removedAt",o.inscription->>'name' AS "displayName",EXISTS(SELECT 1 FROM public_offerings pub WHERE pub.id=i.id) AS shareable,o.status,o.amount_krw AS "amountKrw",o.amount_yeonhwa AS "amountYeonhwa",s.zone_id AS "zoneId" FROM orders o JOIN slots s ON s.id=o.slot_id LEFT JOIN installations i ON i.order_id=o.id WHERE o.account_id=$1 ORDER BY o.created_at DESC`,[account.id]);
     return send(200,{items:rows});
    }
    return send(404,{error:'unknown_resource'});

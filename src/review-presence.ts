@@ -69,6 +69,10 @@ export function reviewPresence(scene:Scene,pose:()=>Motion,box:HTMLElement,chann
   const dispose=connectColyseus(colyseusEndpoint,pose,channel,reconcile,clear,box);
   scene.onDisposeObservable.addOnce(dispose);return;
  }
+ function clearSnapshot(){
+  for(const id of avatars.keys())clearPeer(id);
+  box.dataset.self='';box.dataset.count='0';box.dataset.peers='[]';
+ }
  async function sync(generation:number){
   if(paused)return;
   pending=new AbortController();
@@ -83,9 +87,9 @@ export function reviewPresence(scene:Scene,pose:()=>Motion,box:HTMLElement,chann
    if(channel&&response.status===409){
     const problem=await response.json();
     if(problem.error==='private_space_active'){
-     session=null;sequence=0;for(const id of avatars.keys())clearPeer(id);box.textContent='이전 접속을 정리하고 있습니다.';return;
+     session=null;sequence=0;clearSnapshot();box.textContent='이전 접속을 정리하고 있습니다.';return;
     }
-    epoch++;session=null;for(const id of avatars.keys())clearPeer(id);
+    epoch++;session=null;clearSnapshot();
     box.textContent=t('만석입니다. 다른 채널을 선택하세요.');return;
    }
    if(response.status===401||response.status===410){session=null;sequence=0;}
@@ -94,7 +98,7 @@ export function reviewPresence(scene:Scene,pose:()=>Motion,box:HTMLElement,chann
    if(generation!==epoch)return;
    if(!current){if(!s.key&&!channel)throw Error('세션 키 누락');session={id:s.self,key:s.key??''};}
    reconcile(s);
-  }catch{if(generation===epoch){for(const id of avatars.keys())clearPeer(id);box.textContent=t('방문자 연결 재시도 중');}}
+  }catch{if(generation===epoch){clearSnapshot();box.textContent=t('방문자 연결 재시도 중');}}
   finally{if(!paused&&generation===epoch)timer=window.setTimeout(()=>void sync(generation),session?160:650);}
  }
  window.addEventListener('pagehide',()=>{
