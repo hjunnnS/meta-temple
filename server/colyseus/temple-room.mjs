@@ -2,8 +2,9 @@ import {Room} from '@colyseus/core';
 import {CONTRACT,motion} from './contract.mjs';
 
 export class TempleRoom extends Room {
- onCreate({channel}){
+ onCreate({channel,metrics}){
   this.channel=channel;
+  this.metrics=metrics;
   this.maxClients=CONTRACT.capacity;
   this.autoDispose=false;
   this.members=new Map();
@@ -26,7 +27,12 @@ export class TempleRoom extends Room {
    }
    client.userData.moved=now;
   });
-  this.onMessage('snapshot',client=>this.sendSnapshot(client,[...this.members.values()]));
+  this.onMessage('snapshot',client=>{
+   const now=performance.now();
+   if(now-client.userData.snapshotAt<1000){this.metrics.snapshotsLimited++;return;}
+   client.userData.snapshotAt=now;
+   this.sendSnapshot(client,[...this.members.values()]);
+  });
   this.setSimulationInterval(()=>{
    if(!this.dirty)return;
    this.dirty=false;
@@ -37,12 +43,13 @@ export class TempleRoom extends Room {
  onAuth(_client,options){return options.layoutVersion===CONTRACT.layoutVersion&&options.channel===this.channel&&!!motion(options);}
  onJoin(client,options){
   const now=performance.now(),pose=motion(options);
-  client.userData={received:-Infinity,moved:now,signature:JSON.stringify(pose)};
+  client.userData={received:-Infinity,snapshotAt:-Infinity,moved:now,signature:JSON.stringify(pose)};
+  this.metrics.joined++;
   this.members.set(client.sessionId,{...pose,sequence:0,sessionId:client.sessionId});
   this.dirty=true;
  }
  onLeave(client){
-  if(this.members.delete(client.sessionId))this.dirty=true;
+  if(this.members.delete(client.sessionId)){this.metrics.left++;this.dirty=true;}
  }
  sendSnapshot(client,participants){
   if(!this.members.has(client.sessionId))return;

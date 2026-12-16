@@ -11,9 +11,12 @@ const duration=Number(process.env.SASA_LOAD_SECONDS??30)*1000;
 assert(Number.isFinite(duration)&&duration>=5000);
 const all=[];
 async function reserve(channel){
+ const session=await fetch(new URL('/presence/session',endpoint),{method:'POST'});
+ assert.equal(session.status,201);
+ const {token:visitorToken}=await session.json();
  return fetch(new URL('/presence/join',endpoint),{
   method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({...pose,channel,layoutVersion:CONTRACT.layoutVersion})
+  body:JSON.stringify({...pose,channel,layoutVersion:CONTRACT.layoutVersion,visitorToken})
  });
 }
 async function connect(channel){

@@ -5,22 +5,46 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {Client} from 'colyseus.js';
 import {CONTRACT,motion} from '../contract.mjs';
 const base='http://127.0.0.1:18833',pose={position:[0,.245,-65],yaw:0,animation:'idle'},rooms=[];
-const child=spawn(process.execPath,['bootstrap.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,PORT:'18833'},stdio:['ignore','pipe','pipe']});let log='';child.stdout.on('data',d=>log+=d);child.stderr.on('data',d=>log+=d);
+const child=spawn(process.execPath,['bootstrap.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,PORT:'18833',SASA_LOCAL_PRESENCE_TEST:'1'},stdio:['ignore','pipe','pipe']});let log='';child.stdout.on('data',d=>log+=d);child.stderr.on('data',d=>log+=d);
 async function until(check,ms=6000){const end=Date.now()+ms;while(!await check()){if(Date.now()>end)throw Error('Timed out: '+log);await delay(30);}}
-async function reserve(channel=3,overrides={}){return fetch(base+'/presence/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...pose,channel,layoutVersion:CONTRACT.layoutVersion,...overrides})});}
+async function visitorToken(){
+ const response=await fetch(base+'/presence/session',{method:'POST'});
+ assert.equal(response.status,201);
+ return (await response.json()).token;
+}
+async function reserve(channel=3,overrides={},token){
+ return fetch(base+'/presence/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...pose,channel,layoutVersion:CONTRACT.layoutVersion,visitorToken:token??await visitorToken(),...overrides})});
+}
 async function join(channel=3){const response=await reserve(channel);assert.equal(response.status,200);const room=await new Client(base).consumeSeatReservation(await response.json());room.snapshot=null;room.onMessage('snapshot',s=>room.snapshot=s);rooms.push(room);room.send('snapshot');return room;}
 try{
  await until(async()=>{try{return(await fetch(base+'/healthz')).ok;}catch{return false;}});
  await test('validation rejects invalid motion and channel/layout/origin; no transaction APIs',async()=>{
   assert.equal(motion({...pose,position:[Infinity,0,0]}),null);assert.equal(motion({...pose,bowProgress:2}),null);
+  assert.equal((await reserve(1,{},'invalid')).status,401);
   assert.equal((await reserve(CONTRACT.channels+1)).status,400);assert.equal((await reserve(3,{layoutVersion:'wrong'})).status,409);
   assert.equal((await reserve(3,{face:'invalid'})).status,400);
   assert.equal((await fetch(base+'/presence/join',{method:'POST',headers:{Origin:'https://unrelated.example'}})).status,403);
   assert.equal((await fetch(base+'/api/service/trade/checkout',{method:'POST'})).status,404);
   assert.equal((await fetch(base+'/matchmake/joinOrCreate/temple',{method:'POST'})).status,404);
  });
+ await test('anonymous visitor sessions enforce separate reservation limits',async()=>{
+  const token=await visitorToken();
+  for(let attempt=0;attempt<12;attempt++)assert.equal((await reserve(11,{},token)).status,400);
+  const limited=await reserve(11,{},token);
+  assert.equal(limited.status,429);
+  assert.equal(limited.headers.get('Retry-After'),'60');
+  assert.equal((await reserve(11)).status,400);
+ });
  await test('3 real SDK sessions synchronize movement, bow, robe, face, bell and tea; reject stale and impossible movement',async()=>{
   const a=await join(),b=await join(),c=await join();await until(()=>[a,b,c].every(r=>r.snapshot?.count===3));
+  let refreshes=0;
+  const remove=a.onMessage('snapshot',()=>refreshes++);
+  await delay(1050);
+  a.send('snapshot');a.send('snapshot');
+  await until(()=>refreshes>0);
+  await delay(100);
+  remove();
+  assert.equal(refreshes,1);
   assert.equal(new Set([a.roomId,b.roomId,c.roomId]).size,1);assert.equal(new Set([a.sessionId,b.sessionId,c.sessionId]).size,3);
   a.send('move',{...pose,sequence:1,position:[1,.245,-65],animation:'worship',face:'rabbit',wearingRobe:true,bowProgress:.4});
   await until(()=>b.snapshot.participants.find(p=>p.sessionId===a.sessionId)?.face==='rabbit');

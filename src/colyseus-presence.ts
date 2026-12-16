@@ -14,6 +14,7 @@ export function presenceUrl(endpoint:string,path:string){
 
 export function connectColyseus(endpoint:string,pose:()=>Motion,channel:HTMLSelectElement,receive:(snapshot:Snapshot)=>void,clear:()=>void,box:HTMLElement){
  const client=new Client(presenceUrl(endpoint,'/').origin);let room:Room|undefined,epoch=0,sequence=0,paused=false,disposed=false,timer=0,sendTimer=0,pending:AbortController|undefined;
+ let visitorToken='';
  let retryDelay=650,networkOffline=!navigator.onLine,background=document.hidden;let wakeSend:(()=>void)|undefined;
  const empty=()=>{clear();box.dataset.self='';box.dataset.count=paused?'0':'1';box.dataset.peers='[]';window.dispatchEvent(new CustomEvent('sasa:population',{detail:{count:paused?0:1,channelId:channel.value}}));};
  const status=(full=false)=>{box.dataset.full=String(full);empty();box.textContent=t(full?'만석입니다. 다른 채널을 선택하세요.':'방문자 연결 재시도 중');};
@@ -21,9 +22,29 @@ export function connectColyseus(endpoint:string,pose:()=>Motion,channel:HTMLSele
  async function join(generation:number){
   if(disposed||paused||networkOffline||background||generation!==epoch)return;
   pending=new AbortController();
+  let wait=retryDelay;
+  const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(8000)]);
+  const post=async(path:string,body:object)=>fetch(presenceUrl(endpoint,path),{
+   method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',cache:'no-store',signal,body:JSON.stringify(body)
+  });
+  async function obtainToken(){
+   const response=await post('/presence/session',{});
+   if(response.status===429)wait=60000;
+   if(!response.ok)throw Error('session');
+   const data=await response.json() as {token:string};
+   return data.token;
+  }
   try{
-   const response=await fetch(presenceUrl(endpoint,'/presence/join'),{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',cache:'no-store',signal:AbortSignal.any([pending.signal,AbortSignal.timeout(8000)]),body:JSON.stringify({...pose(),channel:Number(channel.value),layoutVersion:layoutDraft.version})});
-   if(!response.ok){const failure=await response.json().catch(()=>({}));throw Error(failure.error==='channel_full'?'full':'join');}
+   visitorToken||=await obtainToken();
+   const requestSeat=()=>post('/presence/join',{...pose(),channel:Number(channel.value),layoutVersion:layoutDraft.version,visitorToken});
+   let response=await requestSeat();
+   if(response.status===401){visitorToken=await obtainToken();response=await requestSeat();}
+   if(response.status===429)wait=60000;
+   if(!response.ok){
+    const failure=await response.json().catch(()=>({}));
+    if(failure.error==='channel_full'){wait=15000;throw Error('full');}
+    throw Error('join');
+   }
    const seat=await response.json();if(disposed||paused||networkOffline||background||generation!==epoch)return;
    let late=false;const connecting=client.consumeSeatReservation(seat);void connecting.then(r=>{if(late||disposed||paused||generation!==epoch)void r.leave();},()=>{});let timeout:ReturnType<typeof setTimeout>|undefined;
    const connected=await Promise.race([connecting,new Promise<never>((_resolve,reject)=>{timeout=setTimeout(()=>{late=true;reject(Error('timeout'));},8000);})]).finally(()=>clearTimeout(timeout));
@@ -38,7 +59,7 @@ export function connectColyseus(endpoint:string,pose:()=>Motion,channel:HTMLSele
    wakeSend=()=>{if(nextSendAt-performance.now()<=150)return;clearTimeout(sendTimer);nextSendAt=performance.now()+50;sendTimer=window.setTimeout(send,50);};send();connected.send('snapshot');
   }catch(error){
    if(disposed||paused||networkOffline||background||generation!==epoch)return;
-   status(error instanceof Error&&error.message==='full');timer=window.setTimeout(()=>void join(generation),retryDelay);retryDelay=Math.min(5000,retryDelay*2);
+   status(error instanceof Error&&error.message==='full');timer=window.setTimeout(()=>void join(generation),wait);retryDelay=Math.min(5000,retryDelay*2);
   }
  }
  async function restart(){const leaving=stop(),generation=epoch;delete box.dataset.full;empty();await leaving;if(!paused&&!disposed&&!background&&generation===epoch)void join(generation);}

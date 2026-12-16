@@ -2,13 +2,13 @@ import {maintainOrders} from './lifecycle.mjs';
 import {maintainPrivacy,refreshAlerts} from './operations.mjs';
 import {dailyBackup} from './backup.mjs';
 
-export function startMaintenance(){
+export function startMaintenance({production=false}={}){
  let working=false,backingUp=false;
  const jobs=setInterval(async()=>{
   if(working)return;
   working=true;
-  try{await refreshAlerts();await maintainOrders();await maintainPrivacy();}
-  catch{console.error('시험 주문 상태 확인 실패');}
+  try{await refreshAlerts();await maintainOrders({trial:!production});await maintainPrivacy();}
+  catch{console.error('서비스 상태 확인 실패');}
   finally{working=false;}
  },5000);
  async function backup(){

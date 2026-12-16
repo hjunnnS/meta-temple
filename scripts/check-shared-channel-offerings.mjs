@@ -28,6 +28,7 @@ async function api(viewer,path,body,status=200){
 async function register(viewer){
  const email=randomUUID()+'@example.test',password=randomUUID();
  await api(viewer,'auth/email-register',{email,password});
+ viewer.credentials={email,password};
  const token=verificationToken(await verificationUrl(email));
  await api(viewer,'auth/email-verify',{token});
 }
@@ -87,9 +88,12 @@ const expirationIds=[];
 try{
  const client=new Client(presenceOrigin.origin);
  for(let i=0;i<50;i+=10)await Promise.all(Array.from({length:10},async()=>{
+  const session=await fetch(new URL('/presence/session',presenceOrigin),{method:'POST'});
+  assert.equal(session.status,201);
+  const {token:visitorToken}=await session.json();
   const response=await fetch(new URL('/presence/join',presenceOrigin),{
    method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({position:[0,.245,-65],yaw:0,animation:'idle',channel:1,layoutVersion:CONTRACT.layoutVersion})
+   body:JSON.stringify({position:[0,.245,-65],yaw:0,animation:'idle',channel:1,layoutVersion:CONTRACT.layoutVersion,visitorToken})
   });
   assert.equal(response.status,200);
   const room=await client.consumeSeatReservation(await response.json());
@@ -120,6 +124,8 @@ try{
   return {offerId:offer.id,revision:offer.revision,slotId:slot.slotId};
  };
 
+ const privateText='비공개 검수 문구';
+ const testName='검수이름표';
  const first=await orderFor(...zones[0]);
  const before=(await api(desktop,revision)).revision;
  await Promise.all([api(desktop,'trade/enter',first,202),api(phone,'trade/enter',first,202)]);
@@ -139,13 +145,17 @@ try{
  await api(desktop,'yeonhwa/test-charge',{packageId:'yeonhwa-49',requestId:randomUUID(),revision:1});
  for(const [kind,zone] of zones){
   const order=await orderFor(kind,zone);
-  const selected=await hold(desktop,order);
+  const selected=await hold(desktop,{...order,text:privateText,public:false});
   await state(desktop,phone,zone,order.slotId,'reserved');
   const outcome=await api(desktop,'trade/yeonhwa-install',{holdId:selected.id});
   assert.equal(outcome.status,'installed');
   const [mine,other]=await state(desktop,phone,zone,order.slotId,'occupied');
   assert.equal(mine.owned,true);
   assert.equal(other.owned,false);
+  assert.equal(other.text,null);
+  assert.equal(other.name,null);
+  await api(phone,'shared/'+mine.installationId,undefined,404);
+  if(kind==='wish-plaque')assert.equal(mine.text,privateText);
   expirationIds.push({slotId:order.slotId,zone,installationId:mine.installationId});
  }
  const highLantern=expirationIds.find(item=>item.zone==='Z02').slotId;
@@ -174,6 +184,38 @@ try{
  assert.equal(balance.balance,22);
  await channel(phone,3);
  for(const {slotId,zone} of expirationIds)await state(desktop,phone,zone,slotId,'occupied');
+
+ const lantern=expirationIds.find(item=>item.zone==='Z02');
+ await api(phone,'me/offering-name',{id:lantern.installationId,name:testName,consent:true},404);
+ await api(desktop,'me/offering-name',{id:lantern.installationId,name:testName,consent:true});
+ assert.equal((await api(phone,'shared/'+lantern.installationId)).name,testName);
+ await api(desktop,'me/offering-name',{id:lantern.installationId,name:'',consent:false});
+ await api(phone,'shared/'+lantern.installationId,undefined,404);
+ assert.equal((await state(desktop,phone,lantern.zone,lantern.slotId,'occupied'))[1].name,null);
+
+ const wish=expirationIds.find(item=>item.zone==='Z08');
+ await desktop.page.bringToFront();
+ const wishTexture=({slotId,placed})=>{
+  const mesh=trialScene.meshes.find(item=>item.metadata?.applicationId===slotId&&item.name==='wooden-wish-tablet');
+  return !!mesh&&(mesh.material?.diffuseTexture?.name==='personal-'+slotId)===placed;
+ };
+ await desktop.page.waitForFunction(wishTexture,{slotId:wish.slotId,placed:true});
+ await serviceControl(desktop.page,'#service-account');
+ const account=desktop.page.locator('.account-panel[open]');
+ await account.locator('[data-logout]').click();
+ const login=account.locator('.password-login');
+ await login.locator('[name=email]').waitFor();
+ const confirmGuest=await state(desktop,phone,wish.zone,wish.slotId,'occupied');
+ assert.equal(confirmGuest[0].text,null);
+ assert.equal(confirmGuest[0].owned,false);
+ await desktop.page.waitForFunction(wishTexture,{slotId:wish.slotId,placed:false});
+ await login.locator('[name=email]').fill(phone.credentials.email);
+ await login.locator('[name=password]').fill(phone.credentials.password);
+ await login.locator('button[type=submit]').click();
+ await account.locator('[data-logout]').waitFor();
+ assert.equal((await state(desktop,phone,wish.zone,wish.slotId,'occupied'))[0].text,null);
+ await desktop.page.waitForFunction(wishTexture,{slotId:wish.slotId,placed:false});
+ console.log('PASS five private inscriptions, owner-only name changes, withdrawal, logout and account change');
 
  const db=new pg.Client(connection);
  await db.connect();

@@ -11,6 +11,7 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {localRoot,pool,transaction,migrate} from './database.mjs';
 import {trade} from './trade.mjs';
+import {serviceRuntime} from './runtime-config.mjs';
 import {layoutDraft,offeringZones} from '../../src/contracts.ts';
 
 const token=()=>randomBytes(32).toString('hex');
@@ -21,14 +22,16 @@ import {localPreviewEmail} from './local-preview-login.mjs';
 import {privateDisplay} from './private-display.mjs';
 import {privateAccess,ownsPrivateRoom} from './private-access.mjs';
 import {privatePresence} from './private-presence.mjs';
-const sessionCookie=raw=>'sasa_session='+raw+'; Path=/api/service; HttpOnly; SameSite=Strict; Max-Age=86400';
 async function issueSession(db,id,raw,previous){
  await db.query('DELETE FROM sessions WHERE digest=$1 OR expires_at<=now()',[previous]);
  await db.query("INSERT INTO sessions VALUES ($1,$2,now()+interval '1 day')",[digest(raw),id]);
  await db.query("INSERT INTO events(kind,account_id) VALUES ('login',$1)",[id]);
 }
 export async function serviceApi(env=process.env,allowedHosts){
- const hosts=allowedHosts??['127.0.0.1:4330','localhost:4330','127.0.0.1:4340','localhost:4340',...(env.SASA_LOCAL_INTEGRATION==='1'?['127.0.0.1:4341']:[])];
+ const runtime=serviceRuntime(env);
+ const cookieFlags='; HttpOnly; SameSite=Strict'+(runtime.production?'; Secure':'');
+ const sessionCookie=(raw,maxAge=86400)=>'sasa_session='+raw+'; Path=/api/service'+cookieFlags+'; Max-Age='+maxAge;
+ const hosts=runtime.production?[runtime.host]:allowedHosts??['127.0.0.1:4330','localhost:4330','127.0.0.1:4340','localhost:4340',...(env.SASA_LOCAL_INTEGRATION==='1'?['127.0.0.1:4341']:[])];
  const yeonhwaTrial=env.SASA_LOCAL_INTEGRATION==='1'&&env.SASA_YEONHWA_TEST==='1';
  const external=env.SASA_LOCAL_INTEGRATION==='1'?null:authConfig(env);
  const verify=external&&firebaseVerifier(external);
@@ -60,7 +63,9 @@ export async function serviceApi(env=process.env,allowedHosts){
   if(!path.startsWith('/api/service/'))return next();
   const send=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
   if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)||!hosts.includes(req.headers.host))return send(403,{error:'local_only'});
-  if(req.method!=='GET'&&req.headers.origin!=='http://'+req.headers.host)return send(403,{error:'origin'});
+  if(runtime.production&&req.headers['x-forwarded-proto']!=='https')return send(403,{error:'https_required'});
+  const requestOrigin=runtime.origin??'http://'+req.headers.host;
+  if(req.method!=='GET'&&req.headers.origin!==requestOrigin)return send(403,{error:'origin'});
   const cookie=(req.headers.cookie??'').split(';').map(c=>c.trim()).find(c=>c.startsWith('sasa_session='))?.slice(13)??'';
   const cookieHash=digest(cookie);
   const guest=(req.headers.cookie??'').split(';').map(value=>value.trim()).find(value=>/^sasa_guest=[a-f0-9]{64}$/.test(value))?.slice(11);
@@ -76,7 +81,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     const raw=token();
     let sessionIssued=false;
     const [status,body]=await emailAccount({pool,transaction,action:emailAction,input,address:req.socket.remoteAddress,
-     cookieHash,origin:env.SASA_VERIFICATION_ORIGIN??'http://'+req.headers.host,mail,
+     cookieHash,origin:env.SASA_VERIFICATION_ORIGIN??requestOrigin,mail,
      startSession:async(db,id)=>{await issueSession(db,id,raw,cookieHash);sessionIssued=true;}
     });
     if(status===200&&sessionIssued){
@@ -127,7 +132,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     res.setHeader('Set-Cookie',sessionCookie(raw));
     return send(200,{signedIn:true});
    }
-   if(!external&&path==='/api/service/login-link'&&req.method==='POST'){
+   if(!runtime.production&&!external&&path==='/api/service/login-link'&&req.method==='POST'){
     const email=typeof input.email==='string'?input.email.trim().toLowerCase():'';
     if(!/^[a-z0-9][a-z0-9._+-]{0,63}@example\.test$/.test(email))return send(400,{error:'test_email_required'});
     const raw=token();
@@ -139,7 +144,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     });
     return send(202,{sent:true});
    }
-   if(!external&&path==='/api/service/login'&&req.method==='POST'){
+   if(!runtime.production&&!external&&path==='/api/service/login'&&req.method==='POST'){
     if(typeof input.token!=='string'||!/^[a-f0-9]{64}$/.test(input.token))return send(400,{error:'invalid_link'});
     const raw=token();
     const ok=await transaction(async db=>{
@@ -156,16 +161,18 @@ export async function serviceApi(env=process.env,allowedHosts){
     privateSpaces.leave(cookieHash);
     const {rows:[signedOut]}=await pool.query('DELETE FROM sessions WHERE digest=$1 RETURNING account_id',[cookieHash]);
     if(signedOut)presence(signedOut.account_id,cookieHash,'logout',{});
-    res.setHeader('Set-Cookie','sasa_session=; Path=/api/service; HttpOnly; SameSite=Strict; Max-Age=0');return send(200,{signedOut:true});
+    res.setHeader('Set-Cookie',sessionCookie('',0));return send(200,{signedOut:true});
    }
    if(path==='/api/service/yeonhwa/packages'&&req.method==='GET'){
     return yeonhwaTrial?send(200,{testOnly:true,packages:chargePackages}):send(404,{error:'unavailable'});
    }
    if(path==='/api/service/offers'&&req.method==='GET'){
+    if(runtime.production)return send(200,{offers:[]});
     const {rows}=await pool.query('SELECT id,revision,kind,days,CASE WHEN price_yeonhwa IS NULL THEN price_krw END AS "priceKrw",price_yeonhwa AS "priceYeonhwa" FROM offers WHERE enabled AND (price_yeonhwa IS NOT NULL)=$1 ORDER BY kind,days',[yeonhwaTrial]);
     return send(200,{testOnly:true,offers:rows});
    }
    if(path==='/api/service/quote'&&req.method==='POST'){
+    if(runtime.production)return send(404,{error:'unavailable'});
     if(typeof input.offerId!=='string'||Object.keys(input).some(k=>k!=='offerId'))return send(400,{error:'invalid_offer'});
     const {rows:[offer]}=await pool.query('SELECT id,revision,kind,days,CASE WHEN price_yeonhwa IS NULL THEN price_krw END AS "priceKrw",price_yeonhwa AS "priceYeonhwa" FROM offers WHERE id=$1 AND enabled AND (price_yeonhwa IS NOT NULL)=$2',[input.offerId,yeonhwaTrial]);
     if(!offer)return send(409,{error:'not_available'});
@@ -193,7 +200,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     if(!visitor){
      if(!guest&&action!=='join')return send(410,{});
      const key=guest??token();
-     if(!guest)res.setHeader('Set-Cookie','sasa_guest='+key+'; Path=/api/service; HttpOnly; SameSite=Strict');
+     if(!guest)res.setHeader('Set-Cookie','sasa_guest='+key+'; Path=/api/service'+cookieFlags);
      session=digest(key);visitor='guest:'+session;
     }
     const [code,result]=presence(visitor,session,action,input);return send(code,result);
@@ -201,7 +208,7 @@ export async function serviceApi(env=process.env,allowedHosts){
    if(req.method==='POST'&&path.startsWith('/api/service/practice/')){
     const current=/(?:^|;\s*)sasa_practice=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie??'')?.[1];
     const key=current??token();
-    if(!current)res.setHeader('Set-Cookie','sasa_practice='+key+'; Path=/api/service/practice; HttpOnly; SameSite=Strict');
+    if(!current)res.setHeader('Set-Cookie','sasa_practice='+key+'; Path=/api/service/practice'+cookieFlags);
     const [code,result]=practice(digest(key),path.split('/').pop(),input);return send(code,result);
    }
    if(!account)return send(401,{error:'login_required'});
@@ -214,6 +221,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     return send(code,data);
    }
    if(path==='/api/service/private-room/access'){
+    if(runtime.production)return send(404,{error:'unavailable'});
     const [code,data]=await transaction(db=>privateAccess(db,account.id,req.method,input));return send(code,data);
    }
    if(path==='/api/service/private-room/enter'&&req.method==='POST'){
@@ -264,6 +272,7 @@ export async function serviceApi(env=process.env,allowedHosts){
     return result.rowCount?send(200,{hidden:true}):send(404,{error:'unavailable'});
    }
    if(path.startsWith('/api/service/trade/')){
+    if(runtime.production&&!['GET','HEAD'].includes(req.method))return send(404,{error:'unavailable'});
     const [status,result]=await trade(path.slice('/api/service/trade/'.length),req.method,input,account.id,{yeonhwaTrial});
     return send(status,result);
    }

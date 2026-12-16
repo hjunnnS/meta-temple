@@ -14,3 +14,20 @@ export function databaseSettings(env=process.env){
  if(!/^[a-z_][a-z0-9_]{0,62}$/.test(database))throw Error('Invalid candidate database name');
  return {state,connection:{host,port:port(env.SASA_DB_PORT??54839),database,user:env.SASA_DB_USER??userInfo().username}};
 }
+
+export function serviceRuntime(env=process.env){
+ const mode=env.SASA_SERVICE_MODE??'local';
+ if(!['local','production'].includes(mode))throw Error('Invalid SASA_SERVICE_MODE');
+ if(mode==='local')return {production:false};
+ for(const name of ['SASA_LOCAL_INTEGRATION','SASA_LOCAL_TEST_LOGIN','SASA_YEONHWA_TEST','SASA_LEGACY_TEST_REGISTRATION']){
+  if(env[name]==='1')throw Error(name+' is unavailable in production');
+ }
+ const publicUrl=new URL(env.SASA_PUBLIC_ORIGIN??'');
+ if(publicUrl.protocol!=='https:'||publicUrl.origin!==env.SASA_PUBLIC_ORIGIN)
+  throw Error('SASA_PUBLIC_ORIGIN must be an HTTPS origin');
+ if(env.SASA_VERIFICATION_ORIGIN&&env.SASA_VERIFICATION_ORIGIN!==publicUrl.origin)
+  throw Error('Verification links must use SASA_PUBLIC_ORIGIN');
+ if(!env.SASA_STATE_DIR||!isAbsolute(env.SASA_STATE_DIR)||!env.SASA_DB_NAME||/^(?:postgres|template[01]|temple_(?:test|candidate)|.*_qa)$/.test(env.SASA_DB_NAME))
+  throw Error('Set a dedicated production state directory and database name');
+ return {production:true,origin:publicUrl.origin,host:publicUrl.host};
+}

@@ -39,3 +39,9 @@ Firebase Authentication에서 이메일 링크(이메일/비밀번호 및 이메
 `sh scripts/m3-local.sh --yeonhwa-integration`에서 인증 메일은 `.m3-local/qa-yeonhwa/mail`에 저장된다. 링크를 연 뒤 이메일 인증을 누르고, 신청하던 사찰 탭에서 인증 완료를 확인한다. 검수 우편함은 인증 링크를 포함하므로 로컬에만 둔다.
 
 운영 발송 설정은 `SASA_VERIFICATION_ORIGIN`에 사용자가 접속하는 주소를 지정하고 `SASA_VERIFICATION_MAIL_URL`과 `SASA_VERIFICATION_MAIL_TOKEN`으로 발송 서비스를 연결한다. 발송 서비스는 HTTPS POST의 Bearer 인증과 `to`, `subject`, `text` JSON 필드를 받는다.
+
+### 운영 사이트 실행 설정
+
+운영 웹은 `SASA_SERVICE_MODE=production`으로 `node server/candidate.mjs`를 실행한다. `SASA_PUBLIC_ORIGIN`에 공개 HTTPS origin을 지정하고, 로컬 HTTPS 프록시가 공개 Host를 유지하며 `X-Forwarded-Proto: https`를 직접 설정한다. 운영 계정과 봉헌 데이터는 별도로 지정한 `SASA_STATE_DIR`와 `SASA_DB_NAME`을 사용한다. 인증 메일 발송 비밀값은 운영 환경 변수에 제공한다. 운영 모드는 시험 로그인·충전 설정으로 부팅할 수 없으며, 봉헌 시험 주문과 소원방 시험 구매 경로는 비활성화된다.
+
+Colyseus 공개 주소는 HTTPS로 설정하고 허용할 웹 origin을 `SASA_ALLOWED_ORIGINS`에 지정한다. 프록시가 클라이언트 주소 헤더를 덮어쓰도록 구성한 뒤 `SASA_TRUSTED_PROXIES`에 실제 프록시 IP 또는 대역만 지정한다. Mac Cloudflare Tunnel 구성은 루프백에서 전달된 Cloudflare 클라이언트 주소를 사용한다. `SASA_LOCAL_PRESENCE_TEST=1`은 루프백 검수 서버용이다.

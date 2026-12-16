@@ -12,13 +12,14 @@ export async function installOrder(db,o){
  await db.query("UPDATE orders SET status='installed',install_attempts=install_attempts+1 WHERE id=$1",[o.id]);
  await release(db,o);await record(db,o,'installed');
 }
-export async function maintainOrders(){
+export async function maintainOrders({trial=true}={}){
  return transaction(async db=>{
   await db.query('SELECT pg_advisory_xact_lock(541931)');
   const expired=await db.query("UPDATE installations SET removed_at=ends_at WHERE removed_at IS NULL AND ends_at<=now() RETURNING order_id");
   for(const i of expired.rows){
    const {rows:[o]}=await db.query("UPDATE orders SET status='expired' WHERE id=$1 AND status='installed' RETURNING *",[i.order_id]);if(o)await record(db,o,'expired');
   }
+  if(!trial)return;
   const due=await db.query("SELECT * FROM orders WHERE status IN ('paid','recovering','refund_pending','refund_failed') AND next_attempt_at<=now() ORDER BY next_attempt_at LIMIT 100 FOR UPDATE");
   for(const o of due.rows){
    if(o.status.startsWith('refund_')){

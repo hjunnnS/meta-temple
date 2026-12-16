@@ -8,7 +8,7 @@ const record=text=>appendFileSync(log,new Date().toISOString()+' '+text+'\n',{mo
 const status=()=>writeFileSync(join(state,'status.json'),JSON.stringify({url:origin,port,pid:process.pid,stopped:stopping,updated:new Date().toISOString()},null,2),{mode:0o600});
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function startServer(){
- server=spawn(process.execPath,[join(root,'bootstrap.mjs')],{cwd:root,env:{...process.env,PORT:String(port),HOST:'127.0.0.1',SASA_ALLOWED_ORIGINS:[origin,'https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site','http://127.0.0.1:4355','http://localhost:4355'].join(','),SASA_STATIC_DIR:join(root,'dist')},stdio:['ignore','pipe','pipe']});
+ server=spawn(process.execPath,[join(root,'bootstrap.mjs')],{cwd:root,env:{...process.env,PORT:String(port),HOST:'127.0.0.1',SASA_CLOUDFLARE_TUNNEL:'1',SASA_ALLOWED_ORIGINS:[origin,'https://sasa-temple-personal-trial.fond-bell-1966.chatgpt.site','http://127.0.0.1:4355','http://localhost:4355'].join(','),SASA_STATIC_DIR:join(root,'dist')},stdio:['ignore','pipe','pipe']});
  const child=server;for(const stream of[child.stdout,child.stderr])stream.on('data',d=>record(d.toString().trim()));
  child.on('error',e=>record(e.message));child.once('exit',async()=>{if(stopping||child!==server)return;record('Restarting Colyseus');await delay(2000);if(!stopping&&child===server)startServer();});
 }
